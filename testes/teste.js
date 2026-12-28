@@ -303,4 +303,92 @@ const voltaDoBanco = C.normalizarEstado(
 ok(voltaDoBanco.base.length === 0 && voltaDoBanco.atual.itens.length === 0 &&
    voltaDoBanco.nomeLista === 'Lista de Maria',
    'lista em branco voltando do Firebase (sem listas vazias) não quebra');
+
+// ===== Modo mercado: só o que falta pegar =====
+{
+  const m = C.estadoInicial(Date.now());
+  m.atual.itens[0].pego = true;
+  m.atual.itens[1].temCasa = true;
+  const faltando = C.itensFaltando(m);
+  ok(faltando.length === 51, 'modo mercado: faltam 51 de 53');
+  ok(!faltando.some(i => i.pego || i.temCasa),
+     'modo mercado: pego e já-tem-em-casa saem da frente');
+  ok(C.faltou(m).length === 51, 'no fim, faltou bate com o modo mercado');
+  for (const i of m.atual.itens) if (!i.temCasa) i.pego = true;
+  ok(C.itensFaltando(m).length === 0, 'pegou tudo: não falta nada');
+}
+
+// ===== Aviso de preço subindo =====
+ok(C.avisoPreco('Café', 12.20, 10) ===
+   'Café subiu 22% desde o mês passado (de R$ 10,00 para R$ 12,20).',
+   'aviso: café subiu 22%');
+ok(C.avisoPreco('Café', 10, 10) === null && C.avisoPreco('Café', 9, 10) === null,
+   'preço igual ou menor não avisa');
+ok(C.avisoPreco('Café', 12, null) === null && C.avisoPreco('Café', null, 10) === null,
+   'sem preço anterior não inventa aviso');
+ok(/subiu um pouquinho/.test(C.avisoPreco('Arroz', 10.04, 10)),
+   'subida mínima avisa sem porcentagem falsa');
+
+// ===== Resumo pra WhatsApp: sem senha nunca =====
+{
+  const resumo = C.textoResumoCompra({ mes: '2026-12', total: 62.4,
+    pegos: 3, totalItens: 53, faltou: ['Feijão', 'Leite'] });
+  ok(/Total gasto: R\$ 62,40/.test(resumo) && /Itens pegos: 3 de 53/.test(resumo) &&
+     /Faltou comprar: Feijão, Leite/.test(resumo), 'resumo leva total, pegos e faltou');
+  ok(!/senha/i.test(resumo), 'resumo nunca leva senha');
+  ok(/Não faltou nada/.test(C.textoResumoCompra(
+    { mes: '2026-12', total: 10, pegos: 2, totalItens: 2, faltou: [] })),
+    'resumo sem falta diz que não faltou nada');
+}
+
+// ===== Foto/ilustração do item =====
+ok(C.tipoIlustracao('Banana', 'Hortifruti') === 'fruta' &&
+   C.tipoIlustracao('Tomate', 'Hortifruti') === 'legume' &&
+   C.tipoIlustracao('Ovos', 'Hortifruti') === 'ovo',
+   'ilustração: fruta, legume e ovo');
+ok(C.tipoIlustracao('Molho de tomate', 'Estocáveis') === 'lata' &&
+   C.tipoIlustracao('Leite em pó', 'Estocáveis') === 'caixa' &&
+   C.tipoIlustracao('Suco de laranja', 'Estocáveis') === 'garrafa' &&
+   C.tipoIlustracao('Arroz', 'Estocáveis') === 'caixa',
+   'ilustração: expressão maior vence palavra solta');
+ok(C.tipoIlustracao('Queijo mussarela', 'Geladeira') === 'queijo' &&
+   C.tipoIlustracao('Peito de frango', 'Geladeira') === 'carne' &&
+   C.tipoIlustracao('Papel higiênico', 'Limpeza') === 'rolo' &&
+   C.tipoIlustracao('Detergente', 'Limpeza') === 'garrafa' &&
+   C.tipoIlustracao('Produto misterioso', 'Outros') === 'caixa',
+   'ilustração: geladeira, limpeza e desconhecido honesto');
+ok(C.fotoValida('data:image/jpeg;base64,abc') &&
+   !C.fotoValida('https://exemplo.com/foto.jpg') &&
+   !C.fotoValida('data:image/jpeg;base64,' + 'a'.repeat(200001)) &&
+   !C.fotoValida('') && !C.fotoValida(null),
+   'foto: só imagem comprimida dentro do teto');
+{
+  const f = C.estadoInicial(Date.now());
+  const item = f.atual.itens.find(i => i.nome === 'Café');
+  item.foto = 'data:image/jpeg;base64,fotoDoCafe';
+  f.base.find(b => b.nome === 'Café').foto = item.foto;
+  item.pego = true; item.preco = 20;
+  C.terminarCompra(f, Date.now());
+  ok(f.atual.itens.find(i => i.nome === 'Café').foto === item.foto,
+     'foto anexada volta no mês seguinte');
+  const gigante = C.normalizarEstado(JSON.parse(JSON.stringify(f)), Date.now());
+  gigante.atual.itens[0].foto = 'data:image/jpeg;base64,' + 'a'.repeat(300000);
+  ok(C.normalizarEstado(gigante, Date.now()).atual.itens[0].foto === '',
+     'foto gigante sincronizada é descartada, não quebra a lista');
+}
+
+// ===== Atalho na tela inicial: manifest certo =====
+{
+  const manifest = JSON.parse(
+    fs.readFileSync(__dirname + '/../manifest.webmanifest', 'utf8'));
+  ok(manifest.name === 'Compra do Mês' && manifest.short_name === 'Compra do Mês' &&
+     manifest.display === 'standalone' && manifest.start_url === './' &&
+     manifest.scope === './', 'manifest: nome, aplicativo e abertura na lista salva');
+  ok(manifest.icons.some(i => i.purpose === 'any') &&
+     manifest.icons.some(i => i.purpose === 'maskable'),
+     'manifest: ícone normal e recortável');
+  ok(fs.existsSync(__dirname + '/../icon.svg') &&
+     fs.existsSync(__dirname + '/../icon-maskable.svg'), 'ícones existem');
+}
+
 console.log('OK — ' + n + ' verificações passaram');

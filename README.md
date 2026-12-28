@@ -46,15 +46,33 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   (Estocáveis, Geladeira, Hortifruti). Lista nova de outra pessoa nasce
   **em branco**: ela adiciona o que quiser.
 - Antes de sair: tocar em **"Já tem em casa"** no que ainda tem.
-- No mercado: tocar no item quando pegar — risca igual papel.
+- No mercado: tocar no item quando pegar — risca igual papel. Ou tocar em
+  **"Começar a compra"** pra entrar no **modo mercado**: a tela mostra só o
+  que falta pegar, com "Faltam X itens" bem grande; item pego sai da frente
+  e dá pra desfazer se riscar errado. Sair do modo volta pra lista normal
+  sem perder nada, e a sincronia continua valendo dentro do modo.
+- **Foto do item** (botão em cada item): mostra uma ilustração simples do
+  tipo de produto, desenhada no próprio site. Pra ver a marca certa na
+  prateleira, dá pra **anexar uma foto do produto** do celular — ela é
+  comprimida antes de guardar, fica salva na lista, volta no mês seguinte
+  e aparece nos outros celulares pela sincronia.
 - **Preço e quantidade** (botão em cada item): anotar quanto custou no total, a
-  quantidade e a marca preferida. Tudo opcional.
+  quantidade e a marca preferida. Tudo opcional. Se o preço anotado for
+  maior que o do mês passado, o site avisa na hora ("Café subiu 22% desde
+  o mês passado"), sem bloquear a compra.
 - **Adicionar item**: é só escrever o nome — o site categoriza sozinho em
   **Hortifruti, Estocáveis, Limpeza ou Geladeira** (desconhecido cai em
   Outros). Dá pra corrigir a categoria com um toque, e o site aprende a
   correção naquela lista.
 - **Terminar a compra**: resumo com total gasto, o que faltou e comparação com o
-  mês passado. Ao guardar, a lista do mês seguinte já nasce pronta.
+  mês passado, com botão pra **enviar o resumo no WhatsApp** da família
+  (total, itens pegos e o que faltou — nunca leva a senha da lista). Ao
+  guardar, a lista do mês seguinte já nasce pronta.
+- **Atalho na tela inicial**: abrir a lista certa uma vez (no celular do
+  pai, o link da família) e depois, no Chrome, três pontinhos →
+  **Adicionar à tela inicial**. O atalho abre igual aplicativo, direto na
+  última lista usada naquele celular — no do pai, a da família, sem
+  digitar nada.
 - O site **aprende**: marca anotada uma vez volta no mês seguinte; item sobrando
   2 meses seguidos sugere diminuir a quantidade; extra repetido sugere entrar na
   lista de todo mês. Sugestão se aceita ou ignora com um toque.
@@ -106,7 +124,7 @@ lista de compras da família.
 
 - `index.html` — o site inteiro (tela + lógica).
 - `firebase-config.js` — chaves da sincronia (vazio = desligada).
-- `sw.js`, `manifest.webmanifest`, `icon.svg` — abrir offline e atalho na tela inicial.
+- `sw.js`, `manifest.webmanifest`, `icon.svg`, `icon-maskable.svg` — abrir offline e atalho na tela inicial.
 - `lista-base.md` — lista original enviada pelo Mateus em 28/12/2026.
 - `testes/teste.js` — testes da lógica (`node testes/teste.js`).
 - `testes/teste-pagina.js` — página abre sem erro e os toques respondem

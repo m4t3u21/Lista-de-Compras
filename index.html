@@ -7,6 +7,11 @@
 <title>Compra do Mês</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compra do Mês">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
     --verde:#0b5d34; --verde-claro:#e3f2e7; --verde-medio:#128a4c;
@@ -141,6 +146,25 @@
   .modal textarea{width:100%; min-height:150px; font-size:20px; padding:12px 14px;
         border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto);
         font-family:inherit; resize:vertical}
+  .btn-mercado{width:100%; min-height:68px; margin-top:12px; font-size:26px; font-weight:800;
+        color:#fff; background:var(--verde); border:none; border-radius:16px; cursor:pointer;
+        box-shadow:0 4px 14px rgba(11,93,52,.35)}
+  .btn-mercado:active{background:var(--verde-medio)}
+  .mercado-status{background:var(--verde); color:#fff; border-radius:16px; padding:16px 18px;
+        margin-top:14px; font-size:26px; font-weight:800; text-align:center}
+  .mercado-status .sub{font-size:19px; font-weight:600; opacity:.92; margin-top:2px}
+  .btn-desfazer{width:100%; min-height:60px; margin-top:12px; font-size:22px; font-weight:800;
+        color:var(--verde); background:#fff; border:3px solid var(--verde); border-radius:15px; cursor:pointer}
+  body.mercado #btnCompartilhar, body.mercado .atalhos, body.mercado #sugestoes,
+  body.mercado .sync, body.mercado .historico{display:none !important}
+  body.mercado li.item{min-height:84px}
+  body.mercado .nome{font-size:26px}
+  .foto-grande{display:flex; justify-content:center; padding:10px 0 4px}
+  .foto-grande svg, .foto-grande img{width:min(300px,80vw); height:min(300px,80vw);
+        border-radius:18px; background:var(--verde-claro); object-fit:cover}
+  .aviso-preco{display:none; background:var(--amarelo); border:1px solid #e8d98a; color:#6b5600;
+        font-size:20px; font-weight:700; border-radius:13px; padding:12px 14px; margin-top:12px}
+  .aviso-preco.visivel{display:block}
   @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
 </style>
 </head>
@@ -191,6 +215,9 @@
         <div class="barra"><i id="barra"></i></div>
       </div>
     </div>
+    <button class="btn-mercado" id="btnMercado" type="button">Começar a compra</button>
+    <div class="mercado-status" id="mercadoStatus" hidden></div>
+    <button class="btn-desfazer" id="btnDesfazer" type="button" hidden></button>
     <button class="btn-compartilhar" id="btnCompartilhar" type="button">Compartilhar esta lista</button>
   </header>
 
@@ -207,6 +234,7 @@
 
 <div class="rodape"><div class="interno">
   <button class="btn-grande btn-adicionar" id="btnAdicionar" type="button">+ Adicionar item</button>
+  <button class="btn-grande btn-terminar" id="btnSairMercado" type="button" hidden>Sair do modo mercado</button>
   <button class="btn-grande btn-terminar" id="btnTerminar" type="button">Terminar a compra</button>
 </div></div>
 
@@ -371,7 +399,7 @@ const CompraMes = (() => {
     const item = { id: novoId('i'), baseId: null, nome, secao,
       qtd: String((dados && dados.qtd) || '').trim() || '1',
       marca: String((dados && dados.marca) || '').trim(),
-      pego: false, temCasa: false, preco: null, extra: true };
+      foto: '', pego: false, temCasa: false, preco: null, extra: true };
     estado.atual.itens.push(item);
     return item;
   }
@@ -382,7 +410,7 @@ const CompraMes = (() => {
   function itensDaBase(base) {
     return base.map(b => ({
       id: novoId('i'), baseId: b.id, nome: b.nome, secao: b.secao, qtd: b.qtd,
-      marca: b.marca || '', pego: false, temCasa: false, preco: null, extra: false
+      marca: b.marca || '', foto: b.foto || '', pego: false, temCasa: false, preco: null, extra: false
     }));
   }
   // Lista da família nasce com a base de 53 itens. Lista nova de outra
@@ -420,8 +448,15 @@ const CompraMes = (() => {
         if (item.pego) {
           const chave = normalizar(item.nome);
           const st = estado.extrasStats[chave] ||
-            { nome: item.nome, secao: item.secao, qtd: item.qtd, marca: item.marca || '', vezes: 0 };
+            { nome: item.nome, secao: item.secao, qtd: item.qtd, marca: item.marca || '',
+              foto: '', ultimosPrecos: [], vezes: 0 };
           st.vezes++; st.qtd = item.qtd; st.secao = item.secao; st.marca = item.marca || st.marca;
+          st.foto = item.foto || st.foto || '';
+          st.ultimosPrecos = Array.isArray(st.ultimosPrecos) ? st.ultimosPrecos : [];
+          if (item.preco) {
+            st.ultimosPrecos.push({ mes: estado.atual.mes, preco: item.preco });
+            st.ultimosPrecos = st.ultimosPrecos.slice(-6);
+          }
           estado.extrasStats[chave] = st;
         }
         continue;
@@ -474,11 +509,13 @@ const CompraMes = (() => {
       const st = estado.extrasStats[s.chave];
       if (!st) return;
       const novo = { id: novoId('b'), nome: st.nome, qtd: st.qtd, secao: st.secao,
-                     marca: st.marca || '', sobraSeguida: 0, aumentaSeguida: 0, ultimosPrecos: [] };
+                     marca: st.marca || '', foto: st.foto || '', sobraSeguida: 0,
+                     aumentaSeguida: 0,
+                     ultimosPrecos: Array.isArray(st.ultimosPrecos) ? st.ultimosPrecos : [] };
       estado.base.push(novo);
       if (!estado.atual.itens.some(i => normalizar(i.nome) === s.chave)) {
         estado.atual.itens.push({ id: novoId('i'), baseId: novo.id, nome: novo.nome,
-          secao: novo.secao, qtd: novo.qtd, marca: novo.marca,
+          secao: novo.secao, qtd: novo.qtd, marca: novo.marca, foto: novo.foto || '',
           pego: false, temCasa: false, preco: null, extra: false });
       }
       delete estado.extrasStats[s.chave];
@@ -530,6 +567,7 @@ const CompraMes = (() => {
         ? estado.sugestoesIgnoradas : {};
     for (const b of estado.base) {
       b.marca = b.marca || '';
+      b.foto = fotoValida(b.foto) ? b.foto : '';
       b.sobraSeguida = b.sobraSeguida || 0;
       b.aumentaSeguida = b.aumentaSeguida || 0;
       b.ultimosPrecos = Array.isArray(b.ultimosPrecos) ? b.ultimosPrecos : [];
@@ -541,6 +579,7 @@ const CompraMes = (() => {
       item.nome = item.nome || 'Item';
       item.qtd = item.qtd || '1';
       item.marca = item.marca || '';
+      item.foto = fotoValida(item.foto) ? item.foto : '';
       item.pego = !!item.pego;
       item.temCasa = !!item.temCasa;
       item.preco = typeof item.preco === 'number' ? item.preco : null;
@@ -702,6 +741,83 @@ const CompraMes = (() => {
     '\nSenha: ' + senha +
     '\nQuem entra vê e marca na mesma lista.';
 
+  /* ===== Modo mercado, foto, aviso de preço e resumo ===== */
+  const itensFaltando = estado =>
+    estado.atual.itens.filter(i => !i.pego && !i.temCasa);
+  // Foto anexada pela pessoa: já vem comprimida da tela. O teto aqui
+  // protege o Firebase gratuito e o aparelho de foto gigante sincronizada.
+  const fotoValida = foto =>
+    typeof foto === 'string' && foto.startsWith('data:image/') &&
+    foto.length <= 200000;
+  function avisoPreco(nome, precoNovo, precoAnterior) {
+    if (!precoNovo || !precoAnterior || precoNovo <= precoAnterior) return null;
+    const pct = Math.round((precoNovo / precoAnterior - 1) * 100);
+    const dePara = ' (de ' + dinheiro(precoAnterior) + ' para ' +
+      dinheiro(precoNovo) + ')';
+    return pct >= 1
+      ? nome + ' subiu ' + pct + '% desde o mês passado' + dePara + '.'
+      : nome + ' subiu um pouquinho desde o mês passado' + dePara + '.';
+  }
+  // Resumo pra mandar no WhatsApp da família: total, pegos e o que
+  // faltou. Nunca leva nome de acesso nem senha da lista.
+  function textoResumoCompra(dados) {
+    const d = dados || {};
+    const faltouLista = Array.isArray(d.faltou) ? d.faltou : [];
+    return 'Compra do mês feita' + (d.mes ? ' (' + nomeMes(d.mes) + ')' : '') + '!' +
+      '\nTotal gasto: ' + dinheiro(d.total || 0) +
+      '\nItens pegos: ' + (d.pegos || 0) + ' de ' + (d.totalItens || 0) +
+      (faltouLista.length
+        ? '\nFaltou comprar: ' + faltouLista.join(', ')
+        : '\nNão faltou nada.');
+  }
+  /* Ilustração simples do item, desenhada no próprio site (sem custo,
+     sem serviço externo): ajuda a reconhecer o tipo de produto na
+     prateleira. Não é foto de marca — foto de verdade é a que a pessoa
+     anexa do celular. */
+  const TIPOS_ILUSTRACAO = [
+    ['ovo', ['ovo']],
+    ['rolo', ['papel higienico', 'papel toalha']],
+    ['carne', ['carne', 'frango', 'linguica', 'salsicha', 'bacon', 'presunto',
+               'hamburguer', 'peixe', 'camarao', 'mortadela', 'salame', 'calabresa',
+               'nuggets', 'peru', 'costela', 'picanha']],
+    ['queijo', ['queijo', 'mussarela', 'requeijao', 'manteiga', 'margarina',
+                'iogurte', 'cream cheese', 'ricota', 'parmesao']],
+    ['pao', ['pao', 'bolo', 'torrada', 'bisnaguinha']],
+    ['fruta', ['banana', 'maca', 'uva', 'abacaxi', 'manga', 'laranja', 'limao',
+               'morango', 'pera', 'mamao', 'melancia', 'melao', 'kiwi', 'pessego',
+               'ameixa', 'goiaba', 'maracuja', 'abacate', 'coco']],
+    ['legume', ['tomate', 'cebola', 'cenoura', 'batata', 'alho', 'abobora',
+                'pepino', 'pimentao', 'alface', 'couve', 'brocolis', 'beterraba',
+                'mandioca', 'chuchu', 'abobrinha', 'berinjela', 'repolho']],
+    ['lata', ['milho', 'ervilha', 'atum', 'sardinha', 'molho de tomate',
+              'creme de leite', 'leite condensado', 'azeitona', 'palmito']],
+    ['garrafa', ['leite', 'suco', 'oleo', 'azeite', 'vinagre', 'refrigerante',
+                 'agua', 'detergente', 'desinfetante', 'amaciante', 'alcool',
+                 'shampoo', 'condicionador', 'ketchup', 'maionese', 'mostarda',
+                 'cerveja', 'vinho']],
+    ['caixa', ['arroz', 'feijao', 'acucar', 'cafe', 'farinha', 'macarrao',
+               'biscoito', 'bolacha', 'nescau', 'sabao', 'aveia', 'pipoca',
+               'cereal', 'granola', 'chocolate', 'fuba', 'leite em po',
+               'batata palha', 'sabao em po']]
+  ];
+  function tipoIlustracao(nome, secao) {
+    const tokens = tokensNome(nome).map(singular).join(' ');
+    let melhor = null;
+    for (const [tipo, palavras] of TIPOS_ILUSTRACAO)
+      for (const palavra of palavras) {
+        // Expressão maior vence; começar o nome também pesa
+        // ("suco de laranja" é garrafa, não fruta).
+        const pontos = palavra.length +
+          (tokens === palavra || tokens.startsWith(palavra + ' ') ? 10 : 0);
+        if ((' ' + tokens + ' ').includes(' ' + palavra + ' ') &&
+            (!melhor || pontos > melhor.tamanho))
+          melhor = { tipo, tamanho: pontos };
+      }
+    if (melhor) return melhor.tipo;
+    return { 'Hortifruti': 'legume', 'Geladeira': 'queijo',
+             'Limpeza': 'garrafa', 'Estocáveis': 'caixa' }[secao] || 'caixa';
+  }
+
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            categorizarItem, aprenderCategoria, adicionarItem,
@@ -711,7 +827,8 @@ const CompraMes = (() => {
            registrarLista, registroDeChaves, linkCompartilhar,
            textoCompartilhar, nomeDaLista, normalizarNomeAcesso, senhaValida,
            salaPorNomeSenha, ehNomeFamilia, salaDeAcesso, esperaTentativas,
-           textoCompartilharSenha };
+           textoCompartilharSenha, itensFaltando, fotoValida, avisoPreco,
+           textoResumoCompra, tipoIlustracao };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 </script>
@@ -794,6 +911,8 @@ if (!aparelhoId) {
   armazenamento.setItem('compraDoMes.aparelho', aparelhoId);
 }
 
+let modoMercado = false;
+let ultimoMarcadoId = null;
 let timerSync = null;
 function salvar(veioDeFora) {
   if (MODO_ESCOLHA || !estado) return;
@@ -806,17 +925,20 @@ function salvar(veioDeFora) {
 }
 
 let timerAviso = null;
-function avisar(texto) {
+function avisar(texto, duracao) {
   const a = $('aviso');
   a.textContent = texto; a.style.display = 'block';
   clearTimeout(timerAviso);
-  timerAviso = setTimeout(() => { a.style.display = 'none'; }, 2600);
+  timerAviso = setTimeout(() => { a.style.display = 'none'; }, duracao || 2600);
 }
 
 function ultimoPreco(item) {
   const b = estado.base.find(x => x.id === item.baseId);
-  if (!b || !b.ultimosPrecos.length) return null;
-  return b.ultimosPrecos[b.ultimosPrecos.length - 1];
+  if (b && b.ultimosPrecos.length) return b.ultimosPrecos[b.ultimosPrecos.length - 1];
+  const st = estado.extrasStats[CompraMes.normalizar(item.nome)];
+  if (st && Array.isArray(st.ultimosPrecos) && st.ultimosPrecos.length)
+    return st.ultimosPrecos[st.ultimosPrecos.length - 1];
+  return null;
 }
 
 function desenhar() {
@@ -843,8 +965,29 @@ function desenhar() {
     salvar(); desenhar();
   });
 
+  document.body.classList.toggle('mercado', modoMercado);
+  $('btnMercado').hidden = modoMercado;
+  $('btnAdicionar').hidden = modoMercado;
+  $('btnSairMercado').hidden = !modoMercado;
+  $('btnTerminar').textContent = modoMercado
+    ? 'Ver o que faltou e terminar' : 'Terminar a compra';
+  const faltando = CompraMes.itensFaltando(estado);
+  const status = $('mercadoStatus');
+  status.hidden = !modoMercado;
+  if (modoMercado) {
+    status.innerHTML = faltando.length
+      ? 'Faltam ' + faltando.length + (faltando.length === 1 ? ' item' : ' itens') +
+        '<div class="sub">Toca no item quando pegar. Ele sai da frente.</div>'
+      : 'Você pegou tudo!' +
+        '<div class="sub">Não falta nada. Toca em terminar pra ver o resumo.</div>';
+  }
+  const ultimo = modoMercado && ultimoMarcadoId
+    ? estado.atual.itens.find(i => i.id === ultimoMarcadoId && i.pego) : null;
+  $('btnDesfazer').hidden = !ultimo;
+  if (ultimo) $('btnDesfazer').textContent = 'Desfazer: ' + ultimo.nome + ' não peguei';
+  const visivel = i => !modoMercado || (!i.pego && !i.temCasa);
   const secoesComItens = CompraMes.SECOES
-    .filter(secao => estado.atual.itens.some(i => i.secao === secao));
+    .filter(secao => estado.atual.itens.some(i => i.secao === secao && visivel(i)));
   $('atalhos').innerHTML = secoesComItens.map(secao =>
     '<button type="button" data-ir="' + esc(secao) + '">' + esc(secao) + '</button>').join('');
   $('atalhos').style.display = secoesComItens.length ? '' : 'none';
@@ -852,13 +995,16 @@ function desenhar() {
     document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView?.({ behavior: 'smooth' }));
 
   let html = '';
-  if (!estado.atual.itens.length) {
+  if (modoMercado && estado.atual.itens.length && !faltando.length) {
+    html = '<div class="lista-vazia"><b>Não faltou nada.</b><br>' +
+      'Tudo que estava na lista já foi pego ou já tinha em casa.</div>';
+  } else if (!estado.atual.itens.length) {
     html = '<div class="lista-vazia"><b>Sua lista está em branco.</b><br>' +
       'Toque em <b>+ Adicionar item</b> e escreva o que você quer comprar. ' +
       'O site separa sozinho em Hortifruti, Estocáveis, Limpeza e Geladeira.</div>';
   }
   for (const secao of secoesComItens) {
-    const itens = estado.atual.itens.filter(i => i.secao === secao);
+    const itens = estado.atual.itens.filter(i => i.secao === secao && visivel(i));
     html += '<h2 class="secao" id="secao-' + esc(secao) + '">' + esc(secao) + '</h2>';
     html += '<ul class="itens">' + itens.map(item => {
       const up = !item.preco ? ultimoPreco(item) : null;
@@ -870,7 +1016,9 @@ function desenhar() {
         '<div class="meio"><div class="nome">' + esc(item.nome) + '</div>' +
         (detalhe ? '<div class="detalhe">' + esc(detalhe) + '</div>' : '') +
         '<div class="mini">' +
-          '<button type="button" data-acao="casa" class="' + (item.temCasa ? 'ligado' : '') + '">Já tem em casa</button>' +
+          (modoMercado ? '' :
+            '<button type="button" data-acao="casa" class="' + (item.temCasa ? 'ligado' : '') + '">Já tem em casa</button>') +
+          '<button type="button" data-acao="foto">Foto</button>' +
           '<button type="button" data-acao="editar">Preço e quantidade</button>' +
         '</div></div>' +
         '<div class="direita"><div class="qtd">' + esc(item.qtd) + '</div>' +
@@ -890,11 +1038,18 @@ function desenhar() {
           item.temCasa = !item.temCasa;
           if (item.temCasa) item.pego = false;
           salvar(); desenhar();
-        } else abrirEditar(item);
+        } else if (botao.dataset.acao === 'foto') abrirFoto(item);
+        else abrirEditar(item);
         return;
       }
       if (item.temCasa) { avisar(item.nome + ' já tem em casa. Toque em "Já tem em casa" pra voltar pra lista.'); return; }
-      item.pego = !item.pego;
+      if (modoMercado) {
+        item.pego = true;
+        ultimoMarcadoId = item.id;
+      } else {
+        item.pego = !item.pego;
+        if (item.pego) ultimoMarcadoId = item.id;
+      }
       salvar(); desenhar();
     });
   });
@@ -917,6 +1072,140 @@ function abrirModal(html) {
 function fecharModal() { $('fundoModal').classList.remove('aberto'); }
 $('fundoModal').addEventListener('click', ev => { if (ev.target === $('fundoModal')) fecharModal(); });
 
+$('btnMercado').onclick = () => {
+  if (!estado.atual.itens.length) {
+    avisar('A lista está em branco. Adiciona os itens primeiro.');
+    return;
+  }
+  modoMercado = true;
+  ultimoMarcadoId = null;
+  desenhar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const faltando = CompraMes.itensFaltando(estado).length;
+  avisar(faltando
+    ? 'Modo mercado: faltam ' + faltando + ' itens. Toca quando pegar.'
+    : 'Modo mercado: você já pegou tudo.');
+};
+$('btnSairMercado').onclick = () => {
+  modoMercado = false;
+  desenhar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  avisar('Saiu do modo mercado. A lista continua como estava.');
+};
+$('btnDesfazer').onclick = () => {
+  const item = estado.atual.itens.find(i => i.id === ultimoMarcadoId);
+  if (!item) return;
+  item.pego = false;
+  ultimoMarcadoId = null;
+  salvar(); desenhar();
+  avisar(item.nome + ' voltou pra lista do que falta.');
+};
+
+/* Ilustração simples desenhada no próprio site, por tipo de produto.
+   Não é foto de marca: serve pra reconhecer o tipo na prateleira.
+   Foto de verdade é a que a pessoa anexa do celular. */
+function svgIlustracao(tipo) {
+  const formas = {
+    fruta: '<circle cx="100" cy="118" r="58" fill="#e23b3b"/><path d="M100 62q4-26 30-34" stroke="#7a4a21" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M104 44q34-22 52 2-30 24-52-2z" fill="#2e9e57"/>',
+    legume: '<path d="M62 70q70-30 92 8-14 66-74 84-34-40-18-92z" fill="#f07d1a"/><path d="M70 66q-24-34-8-52 22 16 24 44M88 58q-2-40 22-52 10 28-6 50" stroke="#2e9e57" stroke-width="13" fill="none" stroke-linecap="round"/>',
+    ovo: '<ellipse cx="100" cy="108" rx="54" ry="72" fill="#fff7e8" stroke="#d9c9a8" stroke-width="6"/><circle cx="100" cy="122" r="26" fill="#ffb020"/>',
+    garrafa: '<path d="M86 26h28v34l16 26v86a14 14 0 0 1-14 14H84a14 14 0 0 1-14-14V86l16-26z" fill="#3d9bd6"/><rect x="70" y="112" width="60" height="44" rx="6" fill="#fff"/><rect x="82" y="14" width="36" height="16" rx="4" fill="#0b5d34"/>',
+    caixa: '<rect x="42" y="52" width="116" height="124" rx="10" fill="#f2b33d"/><rect x="42" y="52" width="116" height="34" rx="10" fill="#d98e1f"/><circle cx="100" cy="124" r="26" fill="#fff"/><path d="M88 124l9 9 17-18" stroke="#0b5d34" stroke-width="8" fill="none" stroke-linecap="round"/>',
+    lata: '<rect x="58" y="40" width="84" height="128" rx="12" fill="#c8d4cc"/><ellipse cx="100" cy="42" rx="42" ry="12" fill="#9fb3a6"/><rect x="58" y="82" width="84" height="48" fill="#e23b3b"/><circle cx="100" cy="106" r="15" fill="#fff"/>',
+    carne: '<path d="M46 128q-14-62 44-84 58-20 70 26 10 42-34 66-52 28-80-8z" fill="#d6455a"/><ellipse cx="104" cy="98" rx="30" ry="20" fill="#f2a0ae" transform="rotate(-18 104 98)"/><circle cx="140" cy="140" r="14" fill="#fff7e8"/>',
+    queijo: '<path d="M34 146L166 70v76z" fill="#ffc93d"/><circle cx="118" cy="122" r="13" fill="#e8a81c"/><circle cx="80" cy="136" r="9" fill="#e8a81c"/><circle cx="146" cy="104" r="8" fill="#e8a81c"/>',
+    pao: '<path d="M40 108q-8-52 60-52t60 52q10 26-16 34H56q-26-8-16-34z" fill="#e0a458"/><path d="M74 76l14 16M104 70l14 16M134 76l12 14" stroke="#b97a33" stroke-width="8" stroke-linecap="round"/><rect x="52" y="140" width="96" height="22" rx="8" fill="#c98a3f"/>',
+    rolo: '<rect x="58" y="34" width="84" height="104" rx="14" fill="#fff" stroke="#c8d4cc" stroke-width="6"/><ellipse cx="100" cy="36" rx="42" ry="13" fill="#eef3ef" stroke="#c8d4cc" stroke-width="5"/><ellipse cx="100" cy="36" rx="16" ry="5" fill="#c8d4cc"/><path d="M142 86h22v62a10 10 0 0 1-22 0z" fill="#fff" stroke="#c8d4cc" stroke-width="5"/>'
+  };
+  return '<svg viewBox="0 0 200 200" role="img" aria-label="Ilustração do item">' +
+    (formas[tipo] || formas.caixa) + '</svg>';
+}
+
+/* Foto anexada do celular, comprimida antes de guardar: a foto fica na
+   lista e sincroniza pros outros celulares sem estourar o Firebase
+   gratuito (teto de tamanho conferido na lógica pura). */
+function comprimirFoto(arquivo) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let lado = 480, qualidade = 0.75, resultado = '';
+        for (let tentativa = 0; tentativa < 8; tentativa++) {
+          const escala = Math.min(1, lado / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * escala));
+          canvas.height = Math.max(1, Math.round(img.height * escala));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resultado = canvas.toDataURL('image/jpeg', qualidade);
+          if (resultado.length <= 150000) break;
+          if (qualidade > 0.35) qualidade -= 0.15; else lado = Math.round(lado * 0.7);
+        }
+        URL.revokeObjectURL(url);
+        if (CompraMes.fotoValida(resultado)) resolve(resultado);
+        else reject(new Error('foto grande demais'));
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('não leu a foto')); };
+    img.src = url;
+  });
+}
+function guardarFoto(item, foto) {
+  item.foto = foto;
+  const base = estado.base.find(x => x.id === item.baseId);
+  if (base) base.foto = foto;
+  const st = estado.extrasStats[CompraMes.normalizar(item.nome)];
+  if (st) st.foto = foto;
+}
+function abrirFoto(item) {
+  const temFoto = CompraMes.fotoValida(item.foto);
+  abrirModal('<h3>' + esc(item.nome) + '</h3>' +
+    '<div class="foto-grande">' + (temFoto
+      ? '<img src="' + item.foto + '" alt="Foto de ' + esc(item.nome) + '">'
+      : svgIlustracao(CompraMes.tipoIlustracao(item.nome, item.secao))) + '</div>' +
+    '<p style="font-size:20px;text-align:center;margin:8px 0 0">' +
+      esc(item.qtd) + (item.marca ? ' · ' + esc(item.marca) : '') +
+      ' · ' + esc(item.secao) + '</p>' +
+    (temFoto
+      ? '<p style="font-size:18px;color:var(--cinza);text-align:center">Foto que você anexou. ' +
+        'Ela fica salva na lista e aparece nos outros celulares.</p>'
+      : '<p style="font-size:18px;color:var(--cinza);text-align:center">Ilustração pra ajudar ' +
+        'a reconhecer o tipo de produto. Pra ver a marca certa na prateleira, ' +
+        'anexa uma foto do produto.</p>') +
+    '<input type="file" id="fFotoArquivo" accept="image/*" capture="environment" hidden>' +
+    '<div class="acoes"><button class="btn-sim" id="fFotoAnexar">' +
+      (temFoto ? 'Trocar a foto' : 'Anexar foto do produto') + '</button></div>' +
+    (temFoto
+      ? '<div class="acoes"><button class="btn-nao" id="fFotoRemover" ' +
+        'style="color:var(--vermelho)">Remover a foto</button></div>' : '') +
+    '<div class="acoes"><button class="btn-nao" id="fFotoVoltar">Voltar</button></div>');
+  $('fFotoVoltar').onclick = fecharModal;
+  $('fFotoAnexar').onclick = () => $('fFotoArquivo').click();
+  $('fFotoArquivo').addEventListener('change', async ev => {
+    const arquivo = ev.target.files && ev.target.files[0];
+    if (!arquivo) return;
+    try {
+      const foto = await comprimirFoto(arquivo);
+      const pesoFotos = estado.atual.itens.reduce(
+        (soma, i) => soma + (i.id === item.id ? 0 : (i.foto || '').length), 0);
+      if (pesoFotos + foto.length > 2000000) {
+        avisar('A lista já tem foto demais pra sincronizar. Remove alguma foto antiga primeiro.', 5200);
+        return;
+      }
+      guardarFoto(item, foto);
+      salvar(); desenhar(); abrirFoto(item);
+      avisar('Foto de ' + item.nome + ' salva na lista.');
+    } catch (e) {
+      avisar('Não consegui guardar essa foto. Tenta outra, por favor.', 4200);
+    }
+  });
+  if (temFoto) $('fFotoRemover').onclick = () => {
+    guardarFoto(item, '');
+    salvar(); desenhar(); abrirFoto(item);
+    avisar('Foto removida. Voltou a ilustração.');
+  };
+}
+
 function abrirEditar(item) {
   const up = ultimoPreco(item);
   abrirModal('<h3>' + esc(item.nome) + '</h3>' +
@@ -931,6 +1220,7 @@ function abrirEditar(item) {
     '<label>Quanto custou no total? (pode deixar vazio)</label>' +
     '<input id="fPreco" inputmode="decimal" placeholder="Ex.: 18,90" value="' +
       (item.preco ? String(item.preco).replace('.', ',') : '') + '">' +
+    '<p class="aviso-preco" id="fAvisoPreco" role="alert"></p>' +
     (up ? '<p style="color:var(--cinza);font-size:18px">Último preço anotado: ' +
       CompraMes.dinheiro(up.preco) + ' em ' + esc(CompraMes.nomeMes(up.mes)) + '.</p>' : '') +
     '<div class="acoes"><button class="btn-nao" id="fCancelar">Voltar</button>' +
@@ -946,13 +1236,26 @@ function abrirEditar(item) {
     salvar(); desenhar();
     avisar(item.nome + ' agora fica em ' + item.secao + '.');
   });
+  const mostrarAvisoPreco = () => {
+    const aviso = up
+      ? CompraMes.avisoPreco(item.nome, CompraMes.lerPreco($('fPreco').value), up.preco)
+      : null;
+    $('fAvisoPreco').textContent = aviso || '';
+    $('fAvisoPreco').classList.toggle('visivel', !!aviso);
+    return aviso;
+  };
+  $('fPreco').addEventListener('input', mostrarAvisoPreco);
+  mostrarAvisoPreco();
   $('fCancelar').onclick = fecharModal;
   $('fSalvar').onclick = () => {
+    const aviso = mostrarAvisoPreco();
     item.qtd = $('fQtd').value.trim() || item.qtd;
     item.marca = $('fMarca').value.trim();
     item.preco = CompraMes.lerPreco($('fPreco').value);
     if (item.preco && !item.temCasa) item.pego = true;
+    if (item.pego) ultimoMarcadoId = item.id;
     salvar(); fecharModal(); desenhar();
+    if (aviso) avisar(aviso, 5200);
   };
   $('fTirar').onclick = () => {
     estado.atual.itens = estado.atual.itens.filter(i => i.id !== item.id);
@@ -1038,10 +1341,26 @@ $('btnTerminar').onclick = () => {
       : '<p style="font-size:20px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
     '<p style="color:var(--cinza);font-size:18px">Ao guardar, começa o mês novo com os itens da lista de todo mês, ' +
     'com as marcas e quantidades aprendidas.</p>' +
+    '<div class="acoes"><button class="btn-sim" id="tWhats">Enviar resumo no WhatsApp</button></div>' +
+    '<div class="acoes"><button class="btn-nao" id="tCopiarResumo">Copiar resumo</button></div>' +
     '<div class="acoes"><button class="btn-nao" id="tVoltar">Ainda não</button>' +
     '<button class="btn-sim" id="tGuardar">Guardar e começar o mês novo</button></div>');
+  const textoResumo = CompraMes.textoResumoCompra({
+    mes: estado.atual.mes, total, pegos: p.pegos, totalItens: p.total, faltou
+  });
+  $('tWhats').onclick = () =>
+    window.open('https://wa.me/?text=' + encodeURIComponent(textoResumo), '_blank');
+  $('tCopiarResumo').onclick = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(textoResumo)
+        .then(() => avisar('Resumo copiado. Agora é só colar e mandar.'),
+              () => avisar('Não consegui copiar agora.', 4200));
+    else avisar('Não consegui copiar agora.', 4200);
+  };
   $('tVoltar').onclick = fecharModal;
   $('tGuardar').onclick = () => {
+    modoMercado = false;
+    ultimoMarcadoId = null;
     CompraMes.terminarCompra(estado, Date.now());
     salvar(); fecharModal(); desenhar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1381,6 +1700,9 @@ function desenharSync() {
         (l.sala === SALA ? ' disabled' : '') + '>' + esc(nome) +
         (l.sala === SALA ? ' — aberta agora' : '') + '</button>';
     }).join('') + '</div>' +
+    '<p><b>Atalho na tela inicial:</b> no Chrome, toca nos três pontinhos do ' +
+    'navegador e em <b>Adicionar à tela inicial</b>. O atalho abre direto nesta ' +
+    'lista, igual aplicativo, sem digitar nada.</p>' +
     '<button class="btn-trocar" id="btnEntrarOutra" type="button">Entrar em outra lista</button>' +
     '<button class="btn-trocar" id="btnCriarOutra" type="button">Criar outra lista</button>';
   document.querySelectorAll('[data-trocar]').forEach(b =>

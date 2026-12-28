@@ -1,6 +1,6 @@
 // Compra do Mês — funciona sem internet no mercado depois de abrir uma vez.
-const CACHE = 'compra-do-mes-v5';
-const ARQUIVOS = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'compra-do-mes-v6';
+const ARQUIVOS = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

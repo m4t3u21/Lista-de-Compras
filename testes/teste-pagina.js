@@ -405,5 +405,143 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(erros.length === 0, 'compartilhar com senha: sem erro');
 }
 
+
+/* Modo mercado: só o que falta, desfazer, sair sem perder nada */
+{
+  const { doc, erros, clicar } = abrir(BASE + '?familia=1');
+  ok(!!doc.getElementById('btnMercado'), 'mercado: botão Começar a compra existe');
+  clicar(doc.getElementById('btnMercado'));
+  ok(doc.body.classList.contains('mercado'), 'mercado: modo ligado');
+  ok(/Faltam 53 itens/.test(doc.getElementById('mercadoStatus').textContent),
+     'mercado: progresso claro, faltam 53');
+  ok(doc.getElementById('btnAdicionar').hidden &&
+     !doc.getElementById('btnSairMercado').hidden &&
+     doc.getElementById('btnMercado').hidden,
+     'mercado: tela limpa, sair visível');
+  ok(doc.querySelectorAll('li.item').length === 53, 'mercado: todos faltando aparecem');
+  clicar(doc.querySelectorAll('li.item')[0]);
+  ok(doc.querySelectorAll('li.item').length === 52,
+     'mercado: item pego sai da frente');
+  ok(/Faltam 52 itens/.test(doc.getElementById('mercadoStatus').textContent),
+     'mercado: faltam 52 depois de pegar');
+  ok(!doc.getElementById('btnDesfazer').hidden &&
+     /Arroz/.test(doc.getElementById('btnDesfazer').textContent),
+     'mercado: desfazer aparece com o nome do item');
+  clicar(doc.getElementById('btnDesfazer'));
+  ok(doc.querySelectorAll('li.item').length === 53 &&
+     /Faltam 53 itens/.test(doc.getElementById('mercadoStatus').textContent),
+     'mercado: desfazer volta o item pra frente');
+  clicar(doc.querySelectorAll('li.item')[0]);
+  clicar(doc.getElementById('btnSairMercado'));
+  ok(!doc.body.classList.contains('mercado') &&
+     doc.querySelectorAll('li.item').length === 53 &&
+     doc.querySelectorAll('li.item')[0].classList.contains('pego'),
+     'mercado: sair volta pra lista normal sem perder a marcação');
+  ok(/Adicionar à tela inicial/.test(doc.getElementById('sync').textContent),
+     'atalho: instrução na tela pra adicionar à tela inicial');
+  ok(erros.length === 0, 'mercado: sem erro');
+}
+
+/* Foto do item: ilustração sem foto, foto anexada quando tem */
+{
+  const { doc, erros, clicar } = abrir(BASE + '?familia=1');
+  const liCafe = [...doc.querySelectorAll('li.item')]
+    .find(el => /Café/.test(el.querySelector('.nome').textContent));
+  clicar(liCafe.querySelector('button[data-acao="foto"]'));
+  ok(!!doc.querySelector('#modal .foto-grande svg'),
+     'foto: sem foto anexada mostra ilustração do site');
+  ok(/Ilustração pra ajudar/.test(doc.getElementById('modal').textContent) &&
+     !!doc.getElementById('fFotoAnexar'),
+     'foto: explica e oferece anexar foto do produto');
+  clicar(doc.getElementById('fFotoVoltar'));
+
+  const estadoFoto = JSON.stringify({
+    versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
+    sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    base: [{ id: 'b5', nome: 'Café', qtd: '1', secao: 'Estocáveis', marca: 'Pilão',
+             foto: 'data:image/jpeg;base64,fotoDoCafe', ultimosPrecos: [] }],
+    atual: { mes: '2026-12', itens: [{ id: 'i1', baseId: 'b5', nome: 'Café',
+      secao: 'Estocáveis', qtd: '1', marca: 'Pilão',
+      foto: 'data:image/jpeg;base64,fotoDoCafe',
+      pego: false, temCasa: false, preco: null, extra: false }] }
+  });
+  const b = abrir(BASE + '?familia=1', {
+    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoFoto)
+  });
+  b.clicar(b.doc.querySelector('button[data-acao="foto"]'));
+  const img = b.doc.querySelector('#modal .foto-grande img');
+  ok(!!img && img.getAttribute('src').startsWith('data:image/jpeg'),
+     'foto: foto anexada aparece grande');
+  ok(!!b.doc.getElementById('fFotoRemover'), 'foto: dá pra remover a foto');
+  ok(erros.length === 0 && b.erros.length === 0, 'foto: sem erro');
+}
+
+/* Aviso de preço subindo ao anotar */
+{
+  const estadoPreco = JSON.stringify({
+    versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
+    sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    base: [{ id: 'b5', nome: 'Café', qtd: '1', secao: 'Estocáveis', marca: '',
+             ultimosPrecos: [{ mes: '2026-11', preco: 10 }] }],
+    atual: { mes: '2026-12', itens: [{ id: 'i1', baseId: 'b5', nome: 'Café',
+      secao: 'Estocáveis', qtd: '1', marca: '', foto: '',
+      pego: false, temCasa: false, preco: null, extra: false }] }
+  });
+  const { w, doc, erros, clicar } = abrir(BASE + '?familia=1', {
+    preparar: win => win.localStorage.setItem('compraDoMes.v1', estadoPreco)
+  });
+  clicar(doc.querySelector('button[data-acao="editar"]'));
+  const campo = doc.getElementById('fPreco');
+  campo.value = '12,20';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(doc.getElementById('fAvisoPreco').classList.contains('visivel') &&
+     /Café subiu 22% desde o mês passado/.test(doc.getElementById('fAvisoPreco').textContent),
+     'preço: aviso aparece ao digitar preço maior');
+  clicar(doc.getElementById('fSalvar'));
+  ok(/subiu 22%/.test(doc.getElementById('aviso').textContent),
+     'preço: aviso continua depois de salvar, sem bloquear');
+  ok(doc.querySelector('li.item').classList.contains('pego'),
+     'preço: salvar marca como pego normalmente');
+  ok(erros.length === 0, 'preço: sem erro');
+}
+
+/* Resumo no WhatsApp: total e faltou, nunca a senha */
+{
+  const estadoResumo = JSON.stringify({
+    versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
+    sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    base: [{ id: 'b0', nome: 'Arroz', qtd: '10kg', secao: 'Estocáveis', ultimosPrecos: [] },
+           { id: 'b1', nome: 'Feijão', qtd: '1kg', secao: 'Estocáveis', ultimosPrecos: [] }],
+    atual: { mes: '2026-12', itens: [
+      { id: 'i1', baseId: 'b0', nome: 'Arroz', secao: 'Estocáveis', qtd: '10kg',
+        marca: '', foto: '', pego: true, temCasa: false, preco: 32.5, extra: false },
+      { id: 'i2', baseId: 'b1', nome: 'Feijão', secao: 'Estocáveis', qtd: '1kg',
+        marca: '', foto: '', pego: false, temCasa: false, preco: null, extra: false }] }
+  });
+  const { w, doc, erros, clicar } = abrir(BASE + '?familia=1', {
+    preparar: win => {
+      win.localStorage.setItem('compraDoMes.v1', estadoResumo);
+      win.localStorage.setItem('compraDoMes.listas.v1', JSON.stringify({
+        atual: 'familia-correa-7k2p9',
+        listas: [{ sala: 'familia-correa-7k2p9', nome: 'Lista da família',
+                   nomeAcesso: 'Família', senha: '4321', tipo: 'familia', ultimaVez: 1 }]
+      }));
+      win.__abertos = [];
+      win.open = url => { win.__abertos.push(url); };
+    }
+  });
+  clicar(doc.getElementById('btnTerminar'));
+  ok(!!doc.getElementById('tWhats'), 'resumo: botão de WhatsApp no resumo final');
+  clicar(doc.getElementById('tWhats'));
+  const texto = decodeURIComponent(w.__abertos[0] || '');
+  ok((w.__abertos[0] || '').startsWith('https://wa.me/?text=') &&
+     /Total gasto: R\$ 32,50/.test(texto) &&
+     /Itens pegos: 1 de 2/.test(texto) &&
+     /Faltou comprar: Feijão/.test(texto),
+     'resumo: mensagem leva total, pegos e o que faltou');
+  ok(!/4321|senha/i.test(texto), 'resumo: mensagem nunca leva a senha');
+  ok(erros.length === 0, 'resumo: sem erro');
+}
+
 console.log('OK — ' + n + ' verificações de página passaram');
 })().catch(e => { console.error(e); process.exit(1); });
