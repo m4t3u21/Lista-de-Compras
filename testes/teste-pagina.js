@@ -543,5 +543,77 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(erros.length === 0, 'resumo: sem erro');
 }
 
+
+/* Orçamento opcional, faltou destacado e gráfico de gasto */
+{
+  const { doc, erros, clicar } = abrir(BASE + '?familia=1');
+  ok(doc.getElementById('orcamento').hidden &&
+     !doc.getElementById('btnOrcamentoOpcional').hidden,
+     'orçamento: sem teto, só botão opcional discreto');
+  clicar(doc.getElementById('btnOrcamentoOpcional'));
+  doc.getElementById('oTeto').value = '1.200,00';
+  clicar(doc.getElementById('oSalvar'));
+  ok(!doc.getElementById('orcamento').hidden &&
+     doc.getElementById('btnOrcamentoOpcional').hidden &&
+     /Já foi R\$ 0,00 de R\$ 1\.200,00/.test(doc.getElementById('orcamento').textContent) &&
+     /Faltam R\$ 1\.200,00 pro teto/.test(doc.getElementById('orcamento').textContent),
+     'orçamento: teto definido aparece na barra do topo');
+  clicar(doc.getElementById('btnEditarOrcamento'));
+  clicar(doc.getElementById('oRemover'));
+  ok(doc.getElementById('orcamento').hidden &&
+     !doc.getElementById('btnOrcamentoOpcional').hidden,
+     'orçamento: remover volta a tela ao normal');
+  ok(erros.length === 0, 'orçamento: sem erro');
+}
+{
+  const estadoNovo = JSON.stringify({
+    versao: 1, atualizadoEm: 1, orcamentoMensal: 100,
+    historico: [
+      { mes: '2026-10', total: 800, faltou: [] },
+      { mes: '2026-11', total: 1000, faltou: [] },
+      { mes: '2026-12', total: 900, faltou: [] }
+    ],
+    extrasStats: {}, sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    base: [
+      { id: 'b0', nome: 'Arroz', qtd: '10kg', secao: 'Estocáveis', ultimosPrecos: [] },
+      { id: 'b1', nome: 'Feijão', qtd: '1kg', secao: 'Estocáveis', ultimosPrecos: [] }
+    ],
+    atual: { mes: '2027-01', itens: [
+      { id: 'i1', baseId: 'b0', nome: 'Arroz', secao: 'Estocáveis', qtd: '10kg',
+        marca: '', foto: '', pego: true, temCasa: false, preco: 90, extra: false,
+        faltouMesPassado: false },
+      { id: 'i2', baseId: 'b1', nome: 'Feijão', secao: 'Estocáveis', qtd: '1kg',
+        marca: '', foto: '', pego: false, temCasa: false, preco: null, extra: false,
+        faltouMesPassado: true }
+    ] }
+  });
+  const { doc, erros, clicar } = abrir(BASE + '?familia=1', {
+    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoNovo)
+  });
+  ok(doc.getElementById('orcamento').classList.contains('perto') &&
+     /Tá apertando: faltam R\$ 10,00 pro teto/.test(doc.getElementById('orcamento').textContent),
+     'orçamento: perto do teto muda a cor e avisa');
+  const liFeijao = [...doc.querySelectorAll('li.item')]
+    .find(el => /Feijão/.test(el.querySelector('.nome').textContent));
+  ok(liFeijao.classList.contains('faltou-passado') &&
+     /Faltou mês passado/.test(liFeijao.textContent),
+     'faltou: selo aparece no item do mês seguinte');
+  clicar(liFeijao.querySelector('button[data-acao="dispensar-faltou"]'));
+  const liDepois = [...doc.querySelectorAll('li.item')]
+    .find(el => /Feijão/.test(el.querySelector('.nome').textContent));
+  ok(!liDepois.classList.contains('faltou-passado') &&
+     !/Faltou mês passado/.test(liDepois.textContent),
+     'faltou: Entendi dispensa o destaque');
+  ok(doc.querySelectorAll('.grafico-coluna').length === 3 &&
+     /Histórico de gasto/.test(doc.getElementById('historico').textContent) &&
+     /R\$ 100,00 menor/.test(doc.getElementById('historico').textContent),
+     'gráfico: três compras guardadas com tendência');
+  clicar(doc.getElementById('btnTerminar'));
+  ok(/Orçamento do mês/.test(doc.getElementById('modal').textContent) &&
+     /Faltou mês passado/.test(doc.getElementById('modal').textContent),
+     'resumo: mostra orçamento e explica o destaque do mês seguinte');
+  ok(erros.length === 0, 'orçamento/faltou/gráfico: sem erro');
+}
+
 console.log('OK — ' + n + ' verificações de página passaram');
 })().catch(e => { console.error(e); process.exit(1); });

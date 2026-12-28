@@ -165,6 +165,39 @@
   .aviso-preco{display:none; background:var(--amarelo); border:1px solid #e8d98a; color:#6b5600;
         font-size:20px; font-weight:700; border-radius:13px; padding:12px 14px; margin-top:12px}
   .aviso-preco.visivel{display:block}
+  .orcamento{margin-top:12px; background:#fff; border:1px solid var(--linha);
+        border-radius:16px; padding:14px 16px}
+  .orcamento-topo{display:flex; justify-content:space-between; gap:12px; align-items:flex-start}
+  .orcamento h3{margin:0; font-size:21px; color:var(--verde)}
+  .orcamento p{margin:4px 0 0; font-size:19px; color:var(--cinza)}
+  .orcamento p b{color:var(--texto)}
+  .orcamento .barra{height:14px; margin-top:12px}
+  .orcamento.perto{border-color:#e3c95c; background:#fffdf0}
+  .orcamento.perto .barra i{background:#d99a00}
+  .orcamento.estourou{border-color:#e5a09c; background:#fff7f6}
+  .orcamento.estourou .barra i{background:var(--vermelho)}
+  .orcamento.estourou p b{color:var(--vermelho)}
+  .btn-orcamento{flex:0 0 auto; min-height:48px; padding:8px 14px; font-size:18px;
+        font-weight:800; color:var(--verde); background:#fff; border:2px solid var(--linha);
+        border-radius:12px; cursor:pointer}
+  .btn-orcamento-opcional{display:block; margin:10px auto 0; min-height:48px; padding:8px 14px;
+        font-size:18px; font-weight:700; color:var(--cinza); background:none; border:none;
+        text-decoration:underline; cursor:pointer}
+  body.mercado .btn-orcamento, body.mercado .btn-orcamento-opcional{display:none !important}
+  .selo-faltou{display:inline-block; margin-top:5px; padding:3px 9px; border-radius:99px;
+        background:var(--amarelo); border:1px solid #e3c95c; color:#6b5600;
+        font-size:16px; font-weight:800}
+  li.faltou-passado{box-shadow:inset 5px 0 0 #e3c95c}
+  .grafico{display:flex; align-items:flex-end; gap:10px; min-height:190px;
+        padding:18px 2px 0; border-bottom:2px solid var(--linha)}
+  .grafico-coluna{flex:1 1 0; min-width:0; display:flex; flex-direction:column;
+        align-items:center; justify-content:flex-end; gap:7px}
+  .grafico-valor{font-size:15px; font-weight:800; color:var(--verde); text-align:center;
+        overflow-wrap:anywhere}
+  .grafico-barra{width:min(54px,82%); min-height:4px; background:var(--verde-medio);
+        border-radius:9px 9px 0 0}
+  .grafico-mes{font-size:15px; color:var(--cinza); text-align:center; text-transform:capitalize}
+  .grafico-tendencia{font-size:19px; font-weight:700; color:var(--texto); margin:12px 0 0}
   @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
 </style>
 </head>
@@ -215,6 +248,8 @@
         <div class="barra"><i id="barra"></i></div>
       </div>
     </div>
+    <section class="orcamento" id="orcamento" hidden></section>
+    <button class="btn-orcamento-opcional" id="btnOrcamentoOpcional" type="button">Definir orçamento do mês (opcional)</button>
     <button class="btn-mercado" id="btnMercado" type="button">Começar a compra</button>
     <div class="mercado-status" id="mercadoStatus" hidden></div>
     <button class="btn-desfazer" id="btnDesfazer" type="button" hidden></button>
@@ -399,7 +434,8 @@ const CompraMes = (() => {
     const item = { id: novoId('i'), baseId: null, nome, secao,
       qtd: String((dados && dados.qtd) || '').trim() || '1',
       marca: String((dados && dados.marca) || '').trim(),
-      foto: '', pego: false, temCasa: false, preco: null, extra: true };
+      foto: '', pego: false, temCasa: false, preco: null, extra: true,
+      faltouMesPassado: false };
     estado.atual.itens.push(item);
     return item;
   }
@@ -410,7 +446,8 @@ const CompraMes = (() => {
   function itensDaBase(base) {
     return base.map(b => ({
       id: novoId('i'), baseId: b.id, nome: b.nome, secao: b.secao, qtd: b.qtd,
-      marca: b.marca || '', foto: b.foto || '', pego: false, temCasa: false, preco: null, extra: false
+      marca: b.marca || '', foto: b.foto || '', pego: false, temCasa: false, preco: null, extra: false,
+      faltouMesPassado: false
     }));
   }
   // Lista da família nasce com a base de 53 itens. Lista nova de outra
@@ -423,7 +460,7 @@ const CompraMes = (() => {
       versao: 1, atualizadoEm: agora, base,
       atual: { mes: chaveMes(new Date(agora)), itens: itensDaBase(base) },
       historico: [], extrasStats: {}, sugestoesIgnoradas: {},
-      categoriasAprendidas: {}
+      categoriasAprendidas: {}, orcamentoMensal: null
     };
   }
   const totalAtual = estado =>
@@ -435,13 +472,74 @@ const CompraMes = (() => {
   const faltou = estado =>
     estado.atual.itens.filter(i => !i.pego && !i.temCasa).map(i => i.nome);
 
+  /* Orçamento do mês: totalmente opcional. Sem teto definido, a tela
+     continua igual e nenhum aviso aparece. Com teto, ele fica salvo na
+     lista, sincroniza entre celulares e é lembrado no mês seguinte. */
+  const orcamentoValido = valor => {
+    const numero = typeof valor === 'number' ? valor : lerPreco(valor);
+    return numero !== null && isFinite(numero) && numero > 0
+      ? Math.round(numero * 100) / 100 : null;
+  };
+  function definirOrcamento(estado, valor) {
+    estado.orcamentoMensal = orcamentoValido(valor);
+    return estado.orcamentoMensal;
+  }
+  function estadoOrcamento(estado) {
+    const teto = orcamentoValido(estado && estado.orcamentoMensal);
+    if (!teto) return null;
+    const gasto = Math.round(totalAtual(estado) * 100) / 100;
+    const falta = Math.max(0, Math.round((teto - gasto) * 100) / 100);
+    const estourou = Math.max(0, Math.round((gasto - teto) * 100) / 100);
+    const percentual = teto ? gasto / teto * 100 : 0;
+    const nivel = estourou > 0 ? 'estourou' : (percentual >= 80 ? 'perto' : 'ok');
+    const texto = estourou > 0
+      ? 'Passou do orçamento em ' + dinheiro(estourou) + '.'
+      : falta === 0
+        ? 'Você chegou no teto do orçamento.'
+        : nivel === 'perto'
+          ? 'Tá apertando: faltam ' + dinheiro(falta) + ' pro teto.'
+          : 'Faltam ' + dinheiro(falta) + ' pro teto.';
+    return { teto, gasto, falta, estourou, percentual, nivel, texto };
+  }
+
+  /* Histórico visual: só compras guardadas de verdade. Mês sem compra
+     não ganha barra inventada. */
+  function historicoGrafico(estado, limite) {
+    const registros = (Array.isArray(estado && estado.historico)
+      ? estado.historico : [])
+      .filter(r => r && /^\d{4}-\d{2}$/.test(String(r.mes || '')) &&
+        typeof r.total === 'number' && isFinite(r.total) && r.total >= 0)
+      .slice(-(limite || 6));
+    const maior = Math.max(0, ...registros.map(r => r.total));
+    const barras = registros.map(r => ({
+      mes: r.mes, total: r.total,
+      altura: maior > 0 ? Math.round(r.total / maior * 100) : 0
+    }));
+    let tendencia = '';
+    if (barras.length === 1) {
+      tendencia = 'Ainda é a primeira compra guardada. No mês que vem dá pra comparar.';
+    } else if (barras.length > 1) {
+      const ultimo = barras[barras.length - 1].total;
+      const anterior = barras[barras.length - 2].total;
+      const diferenca = Math.round(Math.abs(ultimo - anterior) * 100) / 100;
+      tendencia = diferenca === 0
+        ? 'A última compra guardada foi igual à anterior.'
+        : 'A última compra guardada foi ' + dinheiro(diferenca) +
+          (ultimo > anterior ? ' maior' : ' menor') + ' que a anterior.';
+    }
+    return { barras, tendencia };
+  }
+  const dispensarFaltou = item => { if (item) item.faltouMesPassado = false; };
+
   /* Fecha o mês: arquiva, aprende marca/preço/quantidade e monta a lista nova. */
   function terminarCompra(estado, agora) {
     const itens = estado.atual.itens;
+    const itensFaltantes = itens.filter(i => !i.pego && !i.temCasa);
     const registro = {
       mes: estado.atual.mes, total: totalAtual(estado),
       pegos: itens.filter(i => i.pego).length,
-      faltou: faltou(estado), terminadoEm: agora
+      faltou: faltou(estado), orcamentoMensal: orcamentoValido(estado.orcamentoMensal),
+      terminadoEm: agora
     };
     for (const item of itens) {
       if (item.extra) {
@@ -475,7 +573,30 @@ const CompraMes = (() => {
       if (item.pego && qAtual !== null && qBase !== null && qAtual > qBase) b.qtdAumentada = item.qtd;
     }
     estado.historico.push(registro);
-    estado.atual = { mes: mesSeguinte(estado.atual.mes), itens: itensDaBase(estado.base) };
+    const itensProximoMes = itensDaBase(estado.base);
+    // O que faltou volta destacado no mês seguinte, sem duplicar quem
+    // já está na base. Extra que faltou também volta, como extra.
+    const jaDestacados = new Set();
+    for (const faltante of itensFaltantes) {
+      const chave = normalizar(faltante.nome);
+      if (jaDestacados.has(chave)) continue;
+      jaDestacados.add(chave);
+      const correspondente = itensProximoMes.find(i =>
+        (faltante.baseId && i.baseId === faltante.baseId) ||
+        normalizar(i.nome) === chave);
+      if (correspondente) {
+        correspondente.faltouMesPassado = true;
+      } else {
+        itensProximoMes.push({
+          id: novoId('i'), baseId: null, nome: faltante.nome,
+          secao: SECOES.includes(faltante.secao) ? faltante.secao : 'Outros',
+          qtd: faltante.qtd || '1', marca: faltante.marca || '',
+          foto: faltante.foto || '', pego: false, temCasa: false,
+          preco: null, extra: true, faltouMesPassado: true
+        });
+      }
+    }
+    estado.atual = { mes: mesSeguinte(estado.atual.mes), itens: itensProximoMes };
     estado.atualizadoEm = agora;
     return registro;
   }
@@ -516,7 +637,8 @@ const CompraMes = (() => {
       if (!estado.atual.itens.some(i => normalizar(i.nome) === s.chave)) {
         estado.atual.itens.push({ id: novoId('i'), baseId: novo.id, nome: novo.nome,
           secao: novo.secao, qtd: novo.qtd, marca: novo.marca, foto: novo.foto || '',
-          pego: false, temCasa: false, preco: null, extra: false });
+          pego: false, temCasa: false, preco: null, extra: false,
+          faltouMesPassado: false });
       }
       delete estado.extrasStats[s.chave];
     } else {
@@ -559,7 +681,15 @@ const CompraMes = (() => {
         delete estado.categoriasAprendidas[chave];
     estado.versao = 1;
     estado.atualizadoEm = estado.atualizadoEm || agora;
-    estado.historico = Array.isArray(estado.historico) ? estado.historico : [];
+    estado.orcamentoMensal = orcamentoValido(estado.orcamentoMensal);
+    estado.historico = Array.isArray(estado.historico)
+      ? estado.historico.filter(r => r && typeof r === 'object').map(r => ({
+          ...r,
+          total: typeof r.total === 'number' && isFinite(r.total) && r.total >= 0
+            ? r.total : 0,
+          faltou: Array.isArray(r.faltou) ? r.faltou : []
+        }))
+      : [];
     estado.extrasStats = estado.extrasStats && typeof estado.extrasStats === 'object'
       ? estado.extrasStats : {};
     estado.sugestoesIgnoradas =
@@ -584,6 +714,7 @@ const CompraMes = (() => {
       item.temCasa = !!item.temCasa;
       item.preco = typeof item.preco === 'number' ? item.preco : null;
       item.extra = !!item.extra;
+      item.faltouMesPassado = !!item.faltouMesPassado;
       if (!SECOES.includes(item.secao)) item.secao = categorizarItem(item.nome, estado.categoriasAprendidas);
     }
     return estado;
@@ -821,7 +952,9 @@ const CompraMes = (() => {
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            categorizarItem, aprenderCategoria, adicionarItem,
-           estadoInicial, totalAtual, progresso, faltou, terminarCompra,
+           estadoInicial, totalAtual, progresso, faltou, orcamentoValido,
+           definirOrcamento, estadoOrcamento, historicoGrafico, dispensarFaltou,
+           terminarCompra,
            sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado, normalizarEstado,
            resolverSala, chaveLocal, slugNome, gerarSala, decidirEntrada,
            registrarLista, registroDeChaves, linkCompartilhar,
@@ -949,6 +1082,7 @@ function desenhar() {
   const p = CompraMes.progresso(estado);
   $('progresso').textContent = p.pegos + ' de ' + p.total + ' itens';
   $('barra').style.width = (p.total ? Math.round(p.pegos / p.total * 100) : 0) + '%';
+  desenharOrcamento();
 
   const sugs = CompraMes.sugestoes(estado);
   $('sugestoes').innerHTML = sugs.length ? '<div class="sugestoes"><h3>Sugestões pra lista</h3>' +
@@ -1010,14 +1144,19 @@ function desenhar() {
       const up = !item.preco ? ultimoPreco(item) : null;
       const detalhe = [item.marca, item.temCasa ? 'já tem em casa' : '',
         up ? 'mês passado ' + CompraMes.dinheiro(up.preco) : ''].filter(Boolean).join(' · ');
+      const destaqueFaltou = item.faltouMesPassado && !item.pego && !item.temCasa;
       return '<li class="item' + (item.pego ? ' pego' : '') + (item.temCasa ? ' temcasa' : '') +
+        (destaqueFaltou ? ' faltou-passado' : '') +
         '" data-item="' + item.id + '">' +
         '<div class="caixa">' + (item.pego ? '✓' : '') + '</div>' +
         '<div class="meio"><div class="nome">' + esc(item.nome) + '</div>' +
+        (destaqueFaltou ? '<span class="selo-faltou">Faltou mês passado</span>' : '') +
         (detalhe ? '<div class="detalhe">' + esc(detalhe) + '</div>' : '') +
         '<div class="mini">' +
           (modoMercado ? '' :
             '<button type="button" data-acao="casa" class="' + (item.temCasa ? 'ligado' : '') + '">Já tem em casa</button>') +
+          (destaqueFaltou && !modoMercado
+            ? '<button type="button" data-acao="dispensar-faltou">Entendi</button>' : '') +
           '<button type="button" data-acao="foto">Foto</button>' +
           '<button type="button" data-acao="editar">Preço e quantidade</button>' +
         '</div></div>' +
@@ -1038,6 +1177,10 @@ function desenhar() {
           item.temCasa = !item.temCasa;
           if (item.temCasa) item.pego = false;
           salvar(); desenhar();
+        } else if (botao.dataset.acao === 'dispensar-faltou') {
+          CompraMes.dispensarFaltou(item);
+          salvar(); desenhar();
+          avisar('Pronto, tirei o destaque de ' + item.nome + '.');
         } else if (botao.dataset.acao === 'foto') abrirFoto(item);
         else abrirEditar(item);
         return;
@@ -1058,11 +1201,78 @@ function desenhar() {
   desenharHistorico();
 }
 
+function desenharOrcamento() {
+  const dados = CompraMes.estadoOrcamento(estado);
+  const painel = $('orcamento');
+  $('btnOrcamentoOpcional').hidden = !!dados;
+  painel.hidden = !dados;
+  if (!dados) { painel.innerHTML = ''; painel.className = 'orcamento'; return; }
+  painel.className = 'orcamento' +
+    (dados.nivel === 'ok' ? '' : ' ' + dados.nivel);
+  painel.innerHTML = '<div class="orcamento-topo"><div>' +
+    '<h3>Orçamento do mês</h3>' +
+    '<p>Já foi <b>' + CompraMes.dinheiro(dados.gasto) + '</b> de <b>' +
+      CompraMes.dinheiro(dados.teto) + '</b>.</p>' +
+    '<p><b>' + esc(dados.texto) + '</b></p></div>' +
+    '<button class="btn-orcamento" id="btnEditarOrcamento" type="button">Mudar</button></div>' +
+    '<div class="barra" aria-label="Uso do orçamento"><i style="width:' +
+      Math.min(100, Math.round(dados.percentual)) + '%"></i></div>';
+  $('btnEditarOrcamento').onclick = abrirOrcamento;
+}
+
+function abrirOrcamento() {
+  const atual = CompraMes.orcamentoValido(estado.orcamentoMensal);
+  abrirModal('<h3>Orçamento do mês</h3>' +
+    '<p style="font-size:20px">É opcional. Se você definir um teto, a barra no topo ' +
+    'mostra quanto já foi e quanto falta. Se deixar sem teto, nada muda na tela.</p>' +
+    '<label>Teto do mês</label>' +
+    '<input id="oTeto" inputmode="decimal" placeholder="Ex.: 1.200,00" value="' +
+      (atual ? String(atual).replace('.', ',') : '') + '">' +
+    '<p class="msg-form" id="oMsg" role="alert"></p>' +
+    '<div class="acoes"><button class="btn-nao" id="oVoltar">Voltar</button>' +
+    '<button class="btn-sim" id="oSalvar">Salvar orçamento</button></div>' +
+    (atual
+      ? '<div class="acoes"><button class="btn-nao" id="oRemover" ' +
+        'style="color:var(--vermelho)">Tirar o orçamento</button></div>' : ''));
+  $('oVoltar').onclick = fecharModal;
+  $('oSalvar').onclick = () => {
+    const valor = CompraMes.lerPreco($('oTeto').value);
+    if (!valor || valor <= 0) {
+      mostrarMsg($('oMsg'), 'Escreve um teto maior que zero, ou toca em voltar pra deixar sem orçamento.');
+      return;
+    }
+    CompraMes.definirOrcamento(estado, valor);
+    salvar(); fecharModal(); desenhar();
+    avisar('Orçamento de ' + CompraMes.dinheiro(valor) + ' salvo pra este mês e pros próximos.');
+  };
+  if (atual) $('oRemover').onclick = () => {
+    CompraMes.definirOrcamento(estado, null);
+    salvar(); fecharModal(); desenhar();
+    avisar('Orçamento tirado. A lista continua normal, sem aviso de teto.');
+  };
+  $('oTeto').focus();
+}
+$('btnOrcamentoOpcional').onclick = abrirOrcamento;
+
 function desenharHistorico() {
-  const h = estado.historico.slice(-4).reverse();
-  $('historico').innerHTML = h.length ? '<div class="sync"><h3>Compras passadas</h3>' +
-    h.map(r => '<div class="resumo-linha"><span>' + esc(CompraMes.nomeMes(r.mes)) +
-      '</span><b>' + CompraMes.dinheiro(r.total) + '</b></div>').join('') + '</div>' : '';
+  const grafico = CompraMes.historicoGrafico(estado, 6);
+  if (!grafico.barras.length) { $('historico').innerHTML = ''; return; }
+  const alturaMaxima = 118;
+  $('historico').innerHTML = '<div class="sync"><h3>Histórico de gasto</h3>' +
+    '<p>Últimas compras guardadas, da mais antiga pra mais nova.</p>' +
+    '<div class="grafico" role="img" aria-label="Gráfico dos totais das últimas compras guardadas">' +
+    grafico.barras.map(barra =>
+      '<div class="grafico-coluna">' +
+        '<div class="grafico-valor">' + CompraMes.dinheiro(barra.total) + '</div>' +
+        '<div class="grafico-barra" style="height:' +
+          Math.max(4, Math.round(barra.altura / 100 * alturaMaxima)) + 'px"></div>' +
+        '<div class="grafico-mes">' + esc(CompraMes.nomeMes(barra.mes).split(' de ')[0]) + '</div>' +
+      '</div>').join('') + '</div>' +
+    '<p class="grafico-tendencia">' + esc(grafico.tendencia) + '</p>' +
+    estado.historico.slice(-4).reverse().map(r =>
+      '<div class="resumo-linha"><span>' + esc(CompraMes.nomeMes(r.mes)) +
+      '</span><b>' + CompraMes.dinheiro(r.total) + '</b></div>').join('') +
+    '</div>';
 }
 
 function abrirModal(html) {
@@ -1332,15 +1542,23 @@ $('btnTerminar').onclick = () => {
       '<div class="resumo-linha"><span>Diferença</span><b>' +
       (dif === 0 ? 'igual' : (dif > 0 ? '+' : '−') + ' ' + CompraMes.dinheiro(Math.abs(dif))) + '</b></div>';
   }
+  const orcamento = CompraMes.estadoOrcamento(estado);
   abrirModal('<h3>Resumo da compra</h3>' +
     '<div class="resumo-linha"><span>Total gasto</span><b>' + CompraMes.dinheiro(total) + '</b></div>' +
+    (orcamento
+      ? '<div class="resumo-linha"><span>Orçamento do mês</span><b>' +
+        CompraMes.dinheiro(orcamento.teto) + '</b></div>' +
+        '<p style="font-size:19px;margin:8px 0">' + esc(orcamento.texto) + '</p>'
+      : '') +
     '<div class="resumo-linha"><span>Itens pegos</span><b>' + p.pegos + ' de ' + p.total + '</b></div>' +
     comparacao +
     (faltou.length
       ? '<p class="faltou" style="font-size:20px"><b>Faltou comprar:</b> ' + esc(faltou.join(', ')) + '</p>'
       : '<p style="font-size:20px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
     '<p style="color:var(--cinza);font-size:18px">Ao guardar, começa o mês novo com os itens da lista de todo mês, ' +
-    'com as marcas e quantidades aprendidas.</p>' +
+    'com as marcas e quantidades aprendidas.' +
+    (faltou.length ? ' O que faltou volta destacado com o selo “Faltou mês passado”.' : '') +
+    '</p>' +
     '<div class="acoes"><button class="btn-sim" id="tWhats">Enviar resumo no WhatsApp</button></div>' +
     '<div class="acoes"><button class="btn-nao" id="tCopiarResumo">Copiar resumo</button></div>' +
     '<div class="acoes"><button class="btn-nao" id="tVoltar">Ainda não</button>' +

@@ -391,4 +391,84 @@ ok(C.fotoValida('data:image/jpeg;base64,abc') &&
      fs.existsSync(__dirname + '/../icon-maskable.svg'), 'ícones existem');
 }
 
+
+// ===== Orçamento opcional, faltou destacado e histórico visual =====
+{
+  const o = C.estadoInicial(new Date(2026, 11, 28).getTime());
+  ok(o.orcamentoMensal === null && C.estadoOrcamento(o) === null,
+     'orçamento: sem teto, nenhum aviso');
+  ok(C.definirOrcamento(o, '1.200,00') === 1200, 'orçamento: define teto em reais');
+  const itemOrcamento = o.atual.itens.find(i => i.nome === 'Arroz');
+  itemOrcamento.pego = true; itemOrcamento.preco = 600;
+  let dadosOrcamento = C.estadoOrcamento(o);
+  ok(dadosOrcamento.gasto === 600 && dadosOrcamento.falta === 600 &&
+     dadosOrcamento.nivel === 'ok' && /Faltam R\$ 600,00/.test(dadosOrcamento.texto),
+     'orçamento: barra mostra gasto e quanto falta');
+  itemOrcamento.preco = 1000;
+  dadosOrcamento = C.estadoOrcamento(o);
+  ok(dadosOrcamento.nivel === 'perto' && /Tá apertando/.test(dadosOrcamento.texto),
+     'orçamento: perto do teto muda o nível');
+  itemOrcamento.preco = 1250;
+  dadosOrcamento = C.estadoOrcamento(o);
+  ok(dadosOrcamento.nivel === 'estourou' && dadosOrcamento.estourou === 50 &&
+     /Passou do orçamento em R\$ 50,00/.test(dadosOrcamento.texto),
+     'orçamento: estouro mostra quanto passou');
+  const registroOrcamento = C.terminarCompra(o, Date.now());
+  ok(registroOrcamento.orcamentoMensal === 1200 && o.orcamentoMensal === 1200,
+     'orçamento: teto lembrado no mês seguinte');
+  ok(C.definirOrcamento(o, null) === null && C.estadoOrcamento(o) === null,
+     'orçamento: dá pra remover e voltar ao normal');
+  ok(C.normalizarEstado({ ...o, orcamentoMensal: -10 }, Date.now()).orcamentoMensal === null,
+     'orçamento: valor inválido sincronizado vira sem teto');
+}
+{
+  const f = C.estadoInicial(new Date(2026, 11, 28).getTime(), { emBranco: true });
+  const banana = C.adicionarItem(f, { nome: 'Banana', qtd: '1 dúzia' });
+  const leite = C.adicionarItem(f, { nome: 'Leite', qtd: '2' });
+  leite.pego = true;
+  const registroFaltou = C.terminarCompra(f, Date.now());
+  ok(registroFaltou.faltou.join(',') === 'Banana', 'faltou: resumo guarda o que faltou');
+  const bananaNova = f.atual.itens.filter(i => i.nome === 'Banana');
+  ok(bananaNova.length === 1 && bananaNova[0].faltouMesPassado === true,
+     'faltou: extra volta destacado uma vez só no mês seguinte');
+  ok(!f.atual.itens.some(i => i.nome === 'Leite'),
+     'faltou: item pego não volta como destaque');
+  C.dispensarFaltou(bananaNova[0]);
+  ok(bananaNova[0].faltouMesPassado === false, 'faltou: pessoa pode dispensar o destaque');
+
+  const familiaFaltou = C.estadoInicial(new Date(2026, 11, 28).getTime());
+  for (const item of familiaFaltou.atual.itens)
+    if (item.nome !== 'Feijão') item.pego = true;
+  C.terminarCompra(familiaFaltou, Date.now());
+  const feijoes = familiaFaltou.atual.itens.filter(i => i.nome === 'Feijão');
+  ok(familiaFaltou.atual.itens.length === 53 && feijoes.length === 1 &&
+     feijoes[0].faltouMesPassado === true,
+     'faltou: item da base destacado sem duplicar a lista');
+  ok(familiaFaltou.atual.itens.filter(i => i.faltouMesPassado).length === 1,
+     'faltou: só quem faltou ganha destaque');
+}
+{
+  const h = C.estadoInicial(Date.now(), { emBranco: true });
+  ok(C.historicoGrafico(h).barras.length === 0, 'gráfico: sem compra guardada, sem barra inventada');
+  h.historico = [
+    { mes: '2026-09', total: 800 },
+    { mes: '2026-10', total: 1000 },
+    { mes: '2026-12', total: 900 },
+    { mes: 'lixo', total: 9999 },
+    { mes: '2027-01', total: -5 }
+  ];
+  const grafico = C.historicoGrafico(h, 6);
+  ok(grafico.barras.length === 3 &&
+     grafico.barras.map(b => b.mes).join(',') === '2026-09,2026-10,2026-12',
+     'gráfico: só meses reais guardados, sem inventar mês vazio');
+  ok(grafico.barras[1].altura === 100 && grafico.barras[0].altura === 80,
+     'gráfico: altura proporcional ao maior total');
+  ok(/R\$ 100,00 menor/.test(grafico.tendencia),
+     'gráfico: tendência compara última compra com a anterior');
+  h.historico = [{ mes: '2026-12', total: 0 }];
+  ok(C.historicoGrafico(h).barras[0].altura === 0 &&
+     /primeira compra guardada/.test(C.historicoGrafico(h).tendencia),
+     'gráfico: primeira compra e total zero sem inventar comparação');
+}
+
 console.log('OK — ' + n + ' verificações passaram');

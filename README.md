@@ -64,10 +64,22 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   **Hortifruti, Estocáveis, Limpeza ou Geladeira** (desconhecido cai em
   Outros). Dá pra corrigir a categoria com um toque, e o site aprende a
   correção naquela lista.
+- **Orçamento do mês (opcional)**: quem quiser pode definir um teto
+  (ex.: R$ 1.200). Com teto, a barra no topo mostra quanto já foi, quanto
+  falta e muda de cor quando aperta ou estoura. Sem teto, nada muda na
+  tela e nenhum aviso aparece. O teto fica salvo na lista, sincroniza
+  entre celulares e é lembrado no mês seguinte, sempre editável ou
+  removível.
 - **Terminar a compra**: resumo com total gasto, o que faltou e comparação com o
   mês passado, com botão pra **enviar o resumo no WhatsApp** da família
   (total, itens pegos e o que faltou — nunca leva a senha da lista). Ao
-  guardar, a lista do mês seguinte já nasce pronta.
+  guardar, a lista do mês seguinte já nasce pronta e o que faltou volta
+  destacado com o selo **"Faltou mês passado"**, sem duplicar item da
+  base. O destaque some quando o item é pego ou quando a pessoa toca em
+  **"Entendi"**.
+- **Histórico de gasto**: gráfico simples das últimas compras guardadas,
+  com o total de cada uma e se a última foi maior ou menor que a
+  anterior. Mês sem compra guardada não ganha barra inventada.
 - **Atalho na tela inicial**: abrir a lista certa uma vez (no celular do
   pai, o link da família) e depois, no Chrome, três pontinhos →
   **Adicionar à tela inicial**. O atalho abre igual aplicativo, direto na
