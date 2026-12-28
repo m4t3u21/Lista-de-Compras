@@ -420,6 +420,10 @@ ok(C.fotoValida('data:image/jpeg;base64,abc') &&
      'orçamento: dá pra remover e voltar ao normal');
   ok(C.normalizarEstado({ ...o, orcamentoMensal: -10 }, Date.now()).orcamentoMensal === null,
      'orçamento: valor inválido sincronizado vira sem teto');
+  const soOrcamento = C.estadoInicial(Date.now());
+  C.definirOrcamento(soOrcamento, 1200);
+  ok(!C.estadoIntocado(soOrcamento),
+     'orçamento: definir teto conta como mexer na lista pra sincronia não apagar');
 }
 {
   const f = C.estadoInicial(new Date(2026, 11, 28).getTime(), { emBranco: true });

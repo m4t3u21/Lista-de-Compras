@@ -656,8 +656,9 @@ const CompraMes = (() => {
     if (b) { b.sobraSeguida = 0; b.aumentaSeguida = 0; }
   }
   const estadoIntocado = estado =>
-    estado.historico.length === 0 &&
-    estado.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco && !i.extra);
+    estado.historico.length === 0 && !orcamentoValido(estado.orcamentoMensal) &&
+    estado.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco && !i.extra &&
+      !i.faltouMesPassado);
 
   /* Estado salvo ou sincronizado incompleto (versão antiga, gravação
      cortada) não pode derrubar a página: completa o que falta em vez
