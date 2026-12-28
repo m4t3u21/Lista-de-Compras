@@ -377,6 +377,69 @@ ok(C.fotoValida('data:image/jpeg;base64,abc') &&
      'foto gigante sincronizada é descartada, não quebra a lista');
 }
 
+// ===== Foto real buscada na hora (Wikipédia/Commons/Open Food Facts) =====
+{
+  const planoBanana = C.planoFoto('Banana', '', 'Hortifruti');
+  ok(planoBanana.wiki === 'Banana' && planoBanana.usarOff === false,
+     'foto online: hortifruti solto não vai pro produto embalado');
+  ok(C.planoFoto('Café', 'Pilão', 'Estocáveis').usarOff === true &&
+     C.planoFoto('Café', 'Pilão', 'Estocáveis').buscaOff === 'Café Pilão',
+     'foto online: com marca busca produto da marca');
+  const wikiBanana = C.escolherFotoWiki(
+    { title: 'Banana', pageimage: 'Bananas.jpg',
+      thumbnail: { source: 'https://thumb.wikimedia.org/bananas.jpg' } },
+    planoBanana);
+  ok(wikiBanana && wikiBanana.fonte === 'Wikipédia',
+     'foto online: Wikipédia entrega foto da banana');
+  ok(C.escolherFotoWiki(
+    { title: 'Ovo', pageimage: 'Anatomy_of_an_amiotic_egg.svg',
+      thumbnail: { source: 'https://thumb.wikimedia.org/egg.svg.png' } },
+    C.planoFoto('Ovos', '', 'Hortifruti')) === null,
+     'foto online: diagrama de ovo é recusado, cai pra ilustração');
+  ok(C.escolherFotoWiki(
+    { title: 'Cenoura', pageimage: 'Umbella.jpg',
+      thumbnail: { source: 'https://thumb.wikimedia.org/umbella.jpg' } },
+    C.planoFoto('Cenoura', '', 'Hortifruti')) === null,
+     'foto online: flor da cenoura é recusada');
+  ok(C.escolherFotoWiki(
+    { title: 'Futebol', pageimage: 'Bola.jpg',
+      thumbnail: { source: 'https://thumb.wikimedia.org/bola.jpg' } },
+    C.planoFoto('Produto misterioso', '', 'Outros')) === null,
+     'foto online: título que não bate com item genérico é recusado');
+  const offOvos = C.escolherFotoOff([
+    { product_name: 'Maionese Not Mayo Alho', brands: 'NotCo',
+      image_front_url: 'https://images.openfoodfacts.org/maionese.jpg' },
+    { product_name: 'Macarrão Com Ovos Parafuso', brands: 'Renata',
+      image_front_url: 'https://images.openfoodfacts.org/macarrao.jpg' },
+    { product_name: 'Ovos Tipo Extra Branco 20un', brands: 'Qualitá',
+      image_front_url: 'https://images.openfoodfacts.org/ovos.jpg' }
+  ], 'Ovos', '');
+  ok(offOvos && /ovos\.jpg$/.test(offOvos.url),
+     'foto online: Open Food Facts escolhe ovo, não maionese nem macarrão');
+  ok(C.escolherFotoOff([
+    { product_name: 'Café Torrado e Moído', brands: 'Outra Marca',
+      image_front_url: 'https://images.openfoodfacts.org/cafe.jpg' }
+  ], 'Café', 'Pilão') === null,
+     'foto online: marca errada é recusada');
+  const commons = C.escolherFotoCommons([
+    { index: 1, title: 'File:Banana tree in field.jpg',
+      imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/tree.jpg' }] },
+    { index: 2, title: 'File:Bananas bunch.jpg',
+      imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/bunch.jpg',
+                    descriptionurl: 'https://commons.wikimedia.org/wiki/File:Bananas_bunch.jpg' }] },
+    { index: 3, title: 'File:Red apple.jpg',
+      imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/apple.jpg' }] }
+  ], planoBanana);
+  ok(commons && /bunch\.jpg$/.test(commons.url) &&
+     commons.fonte === 'Wikimedia Commons',
+     'foto online: Commons pula pé de banana e foto de outro produto');
+  ok(C.escolherFotoCommons([
+    { index: 1, title: 'File:Banana illustration.png',
+      imageinfo: [{ mime: 'image/png', thumburl: 'https://thumb.wikimedia.org/i.png' }] }
+  ], planoBanana) === null,
+     'foto online: ilustração do Commons não passa por foto');
+}
+
 // ===== Atalho na tela inicial: manifest certo =====
 {
   const manifest = JSON.parse(

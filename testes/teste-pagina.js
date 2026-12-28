@@ -34,6 +34,11 @@ function abrir(url, opcoes = {}) {
       // Banco falso compartilhado entre "celulares" (Map sala -> registro)
       const banco = opcoes.banco || new Map();
       window.fetch = async (url, opts = {}) => {
+        // Busca de foto online: teste pode responder como a fonte real.
+        if (!/\/salas\//.test(String(url))) {
+          if (opcoes.fetchFoto) return opcoes.fetchFoto(String(url));
+          return { ok: false, status: 404, json: async () => null };
+        }
         const m = String(url).match(/\/salas\/([^/.]+)\.json/);
         const sala = m ? decodeURIComponent(m[1]) : null;
         if ((opts.method || 'GET') === 'PUT')
@@ -442,18 +447,66 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(erros.length === 0, 'mercado: sem erro');
 }
 
-/* Foto do item: ilustração sem foto, foto anexada quando tem */
+/* Foto do item: busca foto real online, ilustração de reserva,
+   foto anexada tem prioridade e offline não quebra */
 {
   const { doc, erros, clicar } = abrir(BASE + '?familia=1');
   const liCafe = [...doc.querySelectorAll('li.item')]
     .find(el => /Café/.test(el.querySelector('.nome').textContent));
   clicar(liCafe.querySelector('button[data-acao="foto"]'));
   ok(!!doc.querySelector('#modal .foto-grande svg'),
-     'foto: sem foto anexada mostra ilustração do site');
-  ok(/Ilustração pra ajudar/.test(doc.getElementById('modal').textContent) &&
+     'foto: ilustração aparece enquanto procura foto de verdade');
+  ok(/Procurando uma foto de verdade/.test(doc.getElementById('modal').textContent) &&
      !!doc.getElementById('fFotoAnexar'),
-     'foto: explica e oferece anexar foto do produto');
+     'foto: avisa que está procurando e oferece anexar foto do produto');
+  await tick(); await tick();
+  ok(!!doc.querySelector('#modal .foto-grande svg') &&
+     /Não achei uma foto boa/.test(doc.getElementById('modal').textContent),
+     'foto: busca sem resultado fica na ilustração, sem tela quebrada');
   clicar(doc.getElementById('fFotoVoltar'));
+
+  // Online achando: foto real entra no lugar da ilustração, com fonte.
+  let buscasFoto = 0;
+  const online = abrir(BASE + '?familia=1', {
+    fetchFoto: async url => {
+      buscasFoto++;
+      if (/wikipedia/.test(url)) return { ok: true, status: 200, json: async () => ({
+        query: { pages: [{ title: 'Banana', pageimage: 'Bananas.jpg',
+          thumbnail: { source: 'https://thumb.wikimedia.org/bananas.jpg' } }] } }) };
+      return { ok: false, status: 404, json: async () => null };
+    }
+  });
+  const liBanana = [...online.doc.querySelectorAll('li.item')]
+    .find(el => /Banana/.test(el.querySelector('.nome').textContent));
+  online.clicar(liBanana.querySelector('button[data-acao="foto"]'));
+  await tick(); await tick();
+  const imgOnline = online.doc.querySelector('#modal .foto-grande img');
+  ok(!!imgOnline && /bananas\.jpg$/.test(imgOnline.getAttribute('src')),
+     'foto online: foto real da banana é buscada ao abrir');
+  imgOnline.dispatchEvent(new online.w.Event('load'));
+  ok(!online.doc.querySelector('#modal .foto-grande svg') &&
+     /Foto buscada agora no Wikipédia/.test(online.doc.getElementById('modal').textContent) &&
+     /pode não ser a marca/.test(online.doc.getElementById('modal').textContent),
+     'foto online: foto entra com crédito e aviso de marca genérica');
+  ok(!/bananas\.jpg/.test(online.w.localStorage.getItem('compraDoMes.v1') || ''),
+     'foto online: foto buscada não é salva no aparelho');
+  online.clicar(online.doc.getElementById('fFotoVoltar'));
+  ok(buscasFoto > 0 && online.erros.length === 0, 'foto online: sem erro');
+
+  // Offline: nem tenta buscar, ilustração direto.
+  let tentouBuscar = false;
+  const offline = abrir(BASE + '?familia=1', {
+    preparar: w => Object.defineProperty(w.navigator, 'onLine',
+      { value: false, configurable: true }),
+    fetchFoto: async () => { tentouBuscar = true;
+      return { ok: false, status: 404, json: async () => null }; }
+  });
+  offline.clicar(offline.doc.querySelector('button[data-acao="foto"]'));
+  await tick();
+  ok(!!offline.doc.querySelector('#modal .foto-grande svg') &&
+     /Sem internet agora/.test(offline.doc.getElementById('modal').textContent) &&
+     !tentouBuscar,
+     'foto offline: ilustração direta, sem tentar buscar');
 
   const estadoFoto = JSON.stringify({
     versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
@@ -465,13 +518,18 @@ const tick = () => new Promise(r => setTimeout(r, 30));
       foto: 'data:image/jpeg;base64,fotoDoCafe',
       pego: false, temCasa: false, preco: null, extra: false }] }
   });
+  let buscouComAnexada = false;
   const b = abrir(BASE + '?familia=1', {
-    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoFoto)
+    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoFoto),
+    fetchFoto: async () => { buscouComAnexada = true;
+      return { ok: false, status: 404, json: async () => null }; }
   });
   b.clicar(b.doc.querySelector('button[data-acao="foto"]'));
+  await tick();
   const img = b.doc.querySelector('#modal .foto-grande img');
-  ok(!!img && img.getAttribute('src').startsWith('data:image/jpeg'),
-     'foto: foto anexada aparece grande');
+  ok(!!img && img.getAttribute('src').startsWith('data:image/jpeg') &&
+     !buscouComAnexada,
+     'foto: foto anexada tem prioridade e nem busca online');
   ok(!!b.doc.getElementById('fFotoRemover'), 'foto: dá pra remover a foto');
   ok(erros.length === 0 && b.erros.length === 0, 'foto: sem erro');
 }

@@ -950,6 +950,152 @@ const CompraMes = (() => {
              'Limpeza': 'garrafa', 'Estocáveis': 'caixa' }[secao] || 'caixa';
   }
 
+  /* Foto real buscada na hora (igual ao Duelo do Noite de Jogos): não
+     salva no aparelho nem no Firebase. Fontes públicas sem chave:
+     Wikipédia/Wikimedia Commons (foto do alimento) e Open Food Facts
+     Brasil (produto brasileiro, bom quando tem marca). A escolha é
+     dura: foto duvidosa ou de outro produto é recusada e a tela cai
+     pra ilustração — melhor desenho certo que foto errada pro pai. */
+  const FOTOS_CONHECIDAS = {
+    'arroz': { wiki: 'Arroz', commons: 'rice grains bowl', aceitar: ['rice', 'arroz'] },
+    'feijao': { wiki: 'Feijão', commons: 'beans bowl', aceitar: ['bean', 'feijao'] },
+    'macarrao': { wiki: 'Macarrão', commons: 'spaghetti pasta', aceitar: ['spaghetti', 'pasta', 'macarrao'] },
+    'farinha de trigo': { commons: 'wheat flour', aceitar: ['flour', 'farinha'], off: true },
+    'acucar': { wiki: 'Açúcar', commons: 'sugar bowl', aceitar: ['sugar', 'sucre', 'acucar'] },
+    'cafe': { wiki: 'Café', commons: 'coffee cup', aceitar: ['coffee', 'cafe'], off: true },
+    'nescau': { commons: 'chocolate milk powder', aceitar: ['nescau', 'chocolate'], off: true },
+    'leite em po': { wiki: 'Leite em pó', commons: 'powdered milk', aceitar: ['milk', 'leite'], off: true },
+    'oleo': { wiki: 'Óleo de cozinha', commons: 'cooking oil bottle', aceitar: ['oil', 'oleo'], off: true },
+    'molho de tomate': { commons: 'tomato sauce jar', aceitar: ['tomato sauce', 'molho'], off: true },
+    'milho em conserva': { commons: 'canned corn', aceitar: ['corn', 'milho'], off: true },
+    'milho': { wiki: 'Milho', commons: 'corn cob', aceitar: ['corn', 'milho'] },
+    'ervilha': { commons: 'peas pods', aceitar: ['pea', 'ervilha'], off: true },
+    'azeitona': { wiki: 'Azeitona', commons: 'olives bowl', aceitar: ['olive', 'azeitona'], off: true },
+    'maionese': { wiki: 'Maionese', commons: 'mayonnaise jar', aceitar: ['mayonnaise', 'maionese'], off: true },
+    'ketchup': { wiki: 'Ketchup', commons: 'ketchup bottle', aceitar: ['ketchup'], off: true },
+    'mostarda': { wiki: 'Mostarda (condimento)', commons: 'mustard bottle', aceitar: ['mustard', 'mostarda'], off: true },
+    'biscoito': { wiki: 'Biscoito', commons: 'cookies plate', aceitar: ['cookie', 'biscoito', 'biscuit'], off: true },
+    'pipoca': { commons: 'popcorn bowl', aceitar: ['popcorn', 'pipoca'], off: true },
+    'amendoim': { commons: 'peanuts bowl', aceitar: ['peanut', 'amendoim'], off: true },
+    'creme de leite': { commons: 'cream carton', aceitar: ['cream', 'creme'], off: true },
+    'leite condensado': { wiki: 'Leite condensado', commons: 'condensed milk tin', aceitar: ['condensed milk', 'leite condensado'], off: true },
+    'suco': { wiki: 'Suco', commons: 'orange juice glass', aceitar: ['juice', 'suco'], off: true },
+    'batata palha': { wiki: 'Batata palha', commons: 'shoestring potatoes', aceitar: ['batata palha', 'potato'], off: true },
+    'pao de forma': { wiki: 'Pão de forma', commons: 'sliced bread loaf', aceitar: ['bread', 'pao'], off: true },
+    'pao de saquinho': { wiki: 'Pão', commons: 'bread rolls', aceitar: ['bread', 'pao'], off: true },
+    'pao': { wiki: 'Pão', commons: 'bread loaf', aceitar: ['bread', 'pao'] },
+    'manteiga': { wiki: 'Manteiga', commons: 'butter block', aceitar: ['butter', 'manteiga'], off: true },
+    'margarina': { wiki: 'Margarina', commons: 'margarine tub', aceitar: ['margarine', 'margaryn', 'margarina'], off: true },
+    'requeijao': { wiki: 'Requeijão', commons: 'requeijao', aceitar: ['requeijao'], off: true },
+    'queijo mussarela': { wiki: 'Mussarela', commons: 'mozzarella cheese', aceitar: ['mozzarella', 'mussarela', 'mozarela'], off: true },
+    'queijo ralado': { commons: 'grated cheese', aceitar: ['grated cheese', 'parmesan', 'queijo'], off: true },
+    'iogurte': { wiki: 'Iogurte', commons: 'yogurt cup', aceitar: ['yogurt', 'joghurt', 'iogurte'], off: true },
+    'carne pra assar': { commons: 'raw beef steak', aceitar: ['beef', 'steak', 'carne'] },
+    'carne moida': { commons: 'ground beef', aceitar: ['ground beef', 'minced', 'carne'] },
+    'peito de frango': { commons: 'raw chicken breast', aceitar: ['chicken breast', 'frango'] },
+    'frango': { commons: 'raw chicken', aceitar: ['chicken', 'frango'] },
+    'linguica': { wiki: 'Linguiça', commons: 'sausage links', aceitar: ['sausage', 'linguica'], off: true },
+    'carne suina': { commons: 'raw pork meat', aceitar: ['pork', 'suina', 'porco'] },
+    'bacon': { wiki: 'Bacon', commons: 'bacon strips', aceitar: ['bacon'], off: true },
+    'salsicha': { commons: 'hot dog sausages', aceitar: ['sausage', 'salsicha', 'wurst'], off: true },
+    'hamburguer': { commons: 'hamburger patty raw', aceitar: ['hamburger', 'burger'], off: true },
+    'nuggets': { wiki: 'Nugget de frango', commons: 'chicken nuggets', aceitar: ['nugget'], off: true },
+    'batata congelada': { commons: 'frozen french fries', aceitar: ['fries', 'batata'], off: true },
+    'ovo': { wiki: 'Ovo cozido', commons: 'chicken eggs carton', aceitar: ['egg', 'ovo'], off: true },
+    'banana': { wiki: 'Banana', commons: 'bananas bunch', aceitar: ['banana'] },
+    'maca': { wiki: 'Maçã', commons: 'red apple fruit', aceitar: ['apple', 'maca'] },
+    'uva': { wiki: 'Uva', commons: 'grapes bunch', aceitar: ['grape', 'uva'] },
+    'abacaxi': { wiki: 'Abacaxi', commons: 'pineapple fruit', aceitar: ['pineapple', 'ananas', 'abacaxi'] },
+    'manga': { wiki: 'Manga (fruta)', commons: 'mango fruit', aceitar: ['mango', 'manga'] },
+    'tomate': { wiki: 'Tomate', commons: 'tomatoes', aceitar: ['tomato', 'tomate'] },
+    'cebola': { wiki: 'Cebola', commons: 'onion bulb', aceitar: ['onion', 'cebola'] },
+    'cenoura': { commons: 'carrots bunch', aceitar: ['carrot', 'cenoura'] },
+    'beterraba': { wiki: 'Beterraba', commons: 'beets bunch', aceitar: ['beet', 'beterraba'] },
+    'batata': { wiki: 'Batata', commons: 'potatoes', aceitar: ['potato', 'batata'] },
+    'alho': { wiki: 'Alho', commons: 'garlic bulb', aceitar: ['garlic', 'alho'] },
+    'leite': { commons: 'milk carton bottle', aceitar: ['milk', 'leite'], off: true },
+    'sabao em po': { commons: 'laundry detergent powder', aceitar: ['detergent', 'sabao'], off: true },
+    'detergente': { commons: 'dish detergent bottle', aceitar: ['detergent', 'detergente'], off: true },
+    'papel higienico': { wiki: 'Papel higiênico', commons: 'toilet paper roll', aceitar: ['toilet paper', 'toiletpapier', 'papel'], off: true },
+    'agua sanitaria': { commons: 'bleach bottle', aceitar: ['bleach', 'sanitaria'], off: true },
+    'shampoo': { wiki: 'Shampoo', commons: 'shampoo bottle', aceitar: ['shampoo', 'xampu'], off: true }
+  };
+  const PALAVRAS_FOTO_RUIM = /(illustration|diagram|anatomy|anatomia|mapa|\bmap\b|logo|icon|umbella|flower|flor|plant|planta|tree|arvore|field|harvest|seedling|kohler|medizinal|insegna|botanical|herbarium|\.svg|\.tif)/;
+  const tokensFoto = s => tokensNome(s).map(singular)
+    .filter(t => t.length > 2 && !['de', 'em', 'com', 'pra', 'para', 'conserva'].includes(t));
+  function planoFoto(nome, marca, secao) {
+    const chave = tokensNome(nome).map(singular).join(' ');
+    const conhecido = FOTOS_CONHECIDAS[chave] || {};
+    return {
+      wiki: conhecido.wiki || null,
+      wikiGenerico: !conhecido.wiki && !conhecido.commons,
+      commons: conhecido.commons || nome,
+      aceitar: conhecido.aceitar || tokensFoto(nome),
+      // Produto embalado ou com marca: Open Food Facts ajuda. Hortifruti
+      // solto não vai pra lá (banana viraria banana chips de pacote).
+      usarOff: !!(marca || conhecido.off ||
+        (secao && secao !== 'Hortifruti' && secao !== 'Outros')),
+      buscaOff: (nome + (marca ? ' ' + marca : '')).trim()
+    };
+  }
+  const fotoArquivoRuim = nomeArquivo =>
+    PALAVRAS_FOTO_RUIM.test(normalizar(nomeArquivo || ''));
+  function escolherFotoWiki(pagina, plano) {
+    if (!pagina || !pagina.thumbnail || !pagina.thumbnail.source) return null;
+    if (fotoArquivoRuim(pagina.pageimage || pagina.thumbnail.source)) return null;
+    const titulo = tokensFoto(pagina.title).join(' ');
+    const bate = (plano.aceitar || []).some(a =>
+      (' ' + titulo + ' ').includes(' ' + tokensFoto(a).join(' ') + ' ') ||
+      titulo === tokensFoto(a).join(' '));
+    // Título pedido na mão (curado) vale mesmo com redirecionamento
+    // (Mussarela -> Mozarela); título genérico precisa bater com o item.
+    if (plano.wikiGenerico && !bate) return null;
+    return { url: pagina.thumbnail.source, fonte: 'Wikipédia',
+             pagina: 'https://pt.wikipedia.org/wiki/' +
+               encodeURIComponent(String(pagina.title || '').replace(/ /g, '_')) };
+  }
+  function escolherFotoOff(produtos, nome, marca) {
+    const tokensItem = tokensFoto(nome);
+    const tokensMarca = tokensFoto(marca);
+    let melhor = null;
+    for (const p of produtos || []) {
+      const url = p && (p.image_front_url || p.image_url);
+      if (!url || !/^https:\/\//.test(url)) continue;
+      const nomeProduto = tokensFoto(p.product_name);
+      const tudo = nomeProduto.concat(tokensFoto(p.brands));
+      if (!tokensItem.every(t => tudo.includes(t))) continue;
+      if (tokensMarca.length && !tokensMarca.every(t => tudo.includes(t))) continue;
+      const comecaCerto = nomeProduto[0] === tokensItem[0];
+      const proporcao = tokensItem.length / Math.max(nomeProduto.length, 1);
+      // "Macarrão com ovos" não é ovo; "Ovos Tipo Extra" é.
+      if (!comecaCerto && proporcao < 0.4 && !tokensMarca.length) continue;
+      const pontos = (comecaCerto ? 50 : 0) + proporcao * 40 +
+        (tokensMarca.length ? 30 : 0);
+      if (!melhor || pontos > melhor.pontos)
+        melhor = { pontos, url, fonte: 'Open Food Facts',
+                   pagina: p.url || 'https://br.openfoodfacts.org' };
+    }
+    return melhor;
+  }
+  function escolherFotoCommons(paginas, plano) {
+    const ordenadas = (paginas || []).slice()
+      .sort((a, b) => (a.index || 0) - (b.index || 0));
+    for (const p of ordenadas) {
+      const info = p && p.imageinfo && p.imageinfo[0];
+      if (!info || !info.thumburl) continue;
+      if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) continue;
+      if (fotoArquivoRuim(p.title)) continue;
+      const titulo = ' ' + tokensFoto(String(p.title || '').replace(/^File:/, '')).join(' ') + ' ';
+      const bate = (plano.aceitar || []).some(a =>
+        titulo.includes(' ' + tokensFoto(a).join(' ') + ' ') ||
+        titulo.includes(' ' + tokensFoto(a).join(' ') + 's '));
+      if (!bate) continue;
+      return { url: info.thumburl, fonte: 'Wikimedia Commons',
+               pagina: info.descriptionurl || 'https://commons.wikimedia.org' };
+    }
+    return null;
+  }
+
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            categorizarItem, aprenderCategoria, adicionarItem,
@@ -962,7 +1108,8 @@ const CompraMes = (() => {
            textoCompartilhar, nomeDaLista, normalizarNomeAcesso, senhaValida,
            salaPorNomeSenha, ehNomeFamilia, salaDeAcesso, esperaTentativas,
            textoCompartilharSenha, itensFaltando, fotoValida, avisoPreco,
-           textoResumoCompra, tipoIlustracao };
+           textoResumoCompra, tipoIlustracao, planoFoto, escolherFotoWiki,
+           escolherFotoOff, escolherFotoCommons };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 </script>
@@ -1280,7 +1427,10 @@ function abrirModal(html) {
   $('modal').innerHTML = html;
   $('fundoModal').classList.add('aberto');
 }
-function fecharModal() { $('fundoModal').classList.remove('aberto'); }
+function fecharModal() {
+  buscaFotoAtual++; // fecha a foto: resultado de busca atrasado é ignorado
+  $('fundoModal').classList.remove('aberto');
+}
 $('fundoModal').addEventListener('click', ev => { if (ev.target === $('fundoModal')) fecharModal(); });
 
 $('btnMercado').onclick = () => {
@@ -1368,10 +1518,69 @@ function guardarFoto(item, foto) {
   const st = estado.extrasStats[CompraMes.normalizar(item.nome)];
   if (st) st.foto = foto;
 }
+/* Foto real buscada na hora, igual ao Duelo do Noite de Jogos: busca
+   online, mostra, acabou — não salva no aparelho nem no Firebase.
+   Fontes públicas sem chave: Wikipédia/Wikimedia Commons e Open Food
+   Facts Brasil. Sem internet, sem foto decente ou foto duvidosa:
+   fica a ilustração desenhada. Fechar a tela ignora o resultado. */
+let buscaFotoAtual = 0;
+async function buscarJsonFoto(url) {
+  const controle = typeof AbortController !== 'undefined'
+    ? new AbortController() : null;
+  const relogio = controle
+    ? setTimeout(() => controle.abort(), 7000) : null;
+  try {
+    const r = await fetch(url, controle ? { signal: controle.signal } : {});
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+  finally { if (relogio) clearTimeout(relogio); }
+}
+async function buscarFotoOnline(item) {
+  const plano = CompraMes.planoFoto(item.nome, item.marca, item.secao);
+  const tarefas = [];
+  // Wikipédia: foto do alimento pelo título certo do item.
+  const tituloWiki = plano.wiki || item.nome;
+  const urlWiki = 'https://pt.wikipedia.org/w/api.php?action=query&format=json' +
+    '&formatversion=2&origin=*&redirects=1&prop=pageimages' +
+    '&piprop=thumbnail%7Cname&pithumbsize=500&titles=' +
+    encodeURIComponent(tituloWiki);
+  tarefas.push(buscarJsonFoto(urlWiki).then(j => {
+    const paginas = j && j.query && j.query.pages;
+    return paginas && paginas.length
+      ? CompraMes.escolherFotoWiki(paginas[0], plano) : null;
+  }));
+  // Open Food Facts Brasil: produto embalado, principalmente com marca.
+  if (plano.usarOff) {
+    const urlOff = 'https://br.openfoodfacts.org/cgi/search.pl?search_simple=1' +
+      '&action=process&json=1&page_size=10' +
+      '&fields=product_name,brands,image_front_url,image_url,url' +
+      '&search_terms=' + encodeURIComponent(plano.buscaOff);
+    tarefas.push(buscarJsonFoto(urlOff).then(j =>
+      j ? CompraMes.escolherFotoOff(j.products, item.nome, item.marca) : null));
+  }
+  const achadas = (await Promise.all(tarefas)).filter(Boolean);
+  if (achadas.length) {
+    // Com marca, produto embalado ganha; sem marca, foto do alimento.
+    const preferida = item.marca
+      ? achadas.find(f => f.fonte === 'Open Food Facts') || achadas[0]
+      : achadas[0];
+    return preferida;
+  }
+  // Última tentativa: Wikimedia Commons, com trava dura no título.
+  const urlCommons = 'https://commons.wikimedia.org/w/api.php?action=query' +
+    '&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6' +
+    '&gsrlimit=10&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=500&gsrsearch=' +
+    encodeURIComponent(plano.commons + ' filetype:bitmap');
+  const j = await buscarJsonFoto(urlCommons);
+  const paginas = j && j.query && j.query.pages;
+  return paginas ? CompraMes.escolherFotoCommons(paginas, plano) : null;
+}
 function abrirFoto(item) {
   const temFoto = CompraMes.fotoValida(item.foto);
+  const minhaBusca = ++buscaFotoAtual;
   abrirModal('<h3>' + esc(item.nome) + '</h3>' +
-    '<div class="foto-grande">' + (temFoto
+    '<div class="foto-grande" id="fFotoGrande">' + (temFoto
       ? '<img src="' + item.foto + '" alt="Foto de ' + esc(item.nome) + '">'
       : svgIlustracao(CompraMes.tipoIlustracao(item.nome, item.secao))) + '</div>' +
     '<p style="font-size:20px;text-align:center;margin:8px 0 0">' +
@@ -1380,9 +1589,11 @@ function abrirFoto(item) {
     (temFoto
       ? '<p style="font-size:18px;color:var(--cinza);text-align:center">Foto que você anexou. ' +
         'Ela fica salva na lista e aparece nos outros celulares.</p>'
-      : '<p style="font-size:18px;color:var(--cinza);text-align:center">Ilustração pra ajudar ' +
-        'a reconhecer o tipo de produto. Pra ver a marca certa na prateleira, ' +
-        'anexa uma foto do produto.</p>') +
+      : '<p id="fFotoStatus" style="font-size:18px;color:var(--cinza);text-align:center">' +
+        (navigator.onLine === false
+          ? 'Sem internet agora: mostrando a ilustração. Pra ver a marca certa ' +
+            'na prateleira, anexa uma foto do produto.'
+          : 'Procurando uma foto de verdade na internet...') + '</p>') +
     '<input type="file" id="fFotoArquivo" accept="image/*" capture="environment" hidden>' +
     '<div class="acoes"><button class="btn-sim" id="fFotoAnexar">' +
       (temFoto ? 'Trocar a foto' : 'Anexar foto do produto') + '</button></div>' +
@@ -1413,8 +1624,43 @@ function abrirFoto(item) {
   if (temFoto) $('fFotoRemover').onclick = () => {
     guardarFoto(item, '');
     salvar(); desenhar(); abrirFoto(item);
-    avisar('Foto removida. Voltou a ilustração.');
+    avisar('Foto removida. Voltou a buscar foto na internet.');
   };
+  // Sem foto anexada: busca foto real agora. A ilustração já está na
+  // tela; a foto só entra se chegar, bater com o item e a tela ainda
+  // for esta (fechou ou trocou de item, o resultado é ignorado).
+  if (!temFoto && navigator.onLine !== false) {
+    buscarFotoOnline(item).then(foto => {
+      if (minhaBusca !== buscaFotoAtual) return;
+      const caixa = $('fFotoGrande'), status = $('fFotoStatus');
+      if (!caixa || !status || !document.contains(caixa)) return;
+      if (!foto) {
+        status.textContent = 'Não achei uma foto boa desse item agora. ' +
+          'Mostrando a ilustração — pra marca certa, anexa uma foto do produto.';
+        return;
+      }
+      const img = document.createElement('img');
+      img.alt = 'Foto de ' + item.nome;
+      img.style.display = 'none'; // ilustração fica até a foto carregar
+      caixa.appendChild(img);
+      img.onload = () => {
+        if (minhaBusca !== buscaFotoAtual || !document.contains(caixa)) return;
+        caixa.innerHTML = '';
+        img.style.display = '';
+        caixa.appendChild(img);
+        status.innerHTML = 'Foto buscada agora no ' + esc(foto.fonte) +
+          '. É foto do produto em geral, pode não ser a marca da prateleira. ' +
+          '<a href="' + esc(foto.pagina) + '" target="_blank" rel="noopener">Fonte da foto</a>';
+      };
+      img.onerror = () => {
+        img.remove();
+        if (minhaBusca !== buscaFotoAtual || !document.contains(status)) return;
+        status.textContent = 'A foto não carregou. Mostrando a ilustração — ' +
+          'pra marca certa, anexa uma foto do produto.';
+      };
+      img.src = foto.url;
+    }).catch(() => {});
+  }
 }
 
 function abrirEditar(item) {
