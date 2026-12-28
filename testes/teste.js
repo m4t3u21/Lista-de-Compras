@@ -244,4 +244,63 @@ ok(C.chaveLocal('maria-abc', FAMILIA) !== C.chaveLocal('joao-xyz', FAMILIA),
 C.terminarCompra(listaB, Date.now());
 ok(listaB.atual.itens.length === 0 && listaB.base.length === 0,
    'virar o mês em lista vazia continua em branco');
+
+// ===== Acesso por nome + senha de 4 números =====
+ok(C.senhaValida('1234') && !C.senhaValida('123') && !C.senhaValida('12345') &&
+   !C.senhaValida('12a4') && !C.senhaValida(''), 'senha precisa ter 4 números');
+const salaSenhaMaria = C.salaPorNomeSenha('Maria', '1234');
+ok(/^l-[a-z0-9]+$/.test(salaSenhaMaria), 'nome+senha gera sala válida');
+ok(C.salaPorNomeSenha(' maria ', '1234') === salaSenhaMaria,
+   'mesmo nome+senha de outro celular cai na mesma lista');
+ok(C.salaPorNomeSenha('Maria Clara', '1234') === C.salaPorNomeSenha('maria clara', '1234'),
+   'caixa e espaço não mudam a lista');
+ok(C.salaPorNomeSenha('Lista de Maria', '1234') === salaSenhaMaria,
+   '"Lista de Maria" e "Maria" são a mesma entrada');
+ok(C.salaPorNomeSenha('Maria', '9999') !== salaSenhaMaria,
+   'senha errada aponta pra outra sala (não entra na dela)');
+ok(C.salaPorNomeSenha('João', '1234') !== salaSenhaMaria,
+   'outra pessoa com a mesma senha tem lista separada');
+ok(C.salaPorNomeSenha('Maria', '12') === null && C.salaPorNomeSenha('', '1234') === null,
+   'nome ou senha inválidos não geram sala');
+ok(!salaSenhaMaria.includes('1234'), 'senha não aparece legível na sala');
+// Família: nome reservado, senha certa entra na sala da família, errada não
+ok(C.ehNomeFamilia('Família') && C.ehNomeFamilia('familia') &&
+   C.ehNomeFamilia('Lista da família') && !C.ehNomeFamilia('Maria'),
+   'nome da família é reservado');
+// (a senha certa da família é conferida no teste de página, sem escrevê-la aqui)
+ok(C.salaDeAcesso('Família', '0000', FAMILIA) === null,
+   'família com senha errada não entra');
+ok(C.salaDeAcesso('Maria', '1234', FAMILIA) === salaSenhaMaria,
+   'acesso comum resolve pra sala do nome+senha');
+// Espera entre tentativas: pouca no começo, cresce no chute, nunca trava
+ok(C.esperaTentativas(0) === 0 && C.esperaTentativas(2) === 0,
+   'primeiros erros sem espera');
+ok(C.esperaTentativas(3) === 5 && C.esperaTentativas(4) === 10 &&
+   C.esperaTentativas(6) === 40 && C.esperaTentativas(50) === 60,
+   'espera cresce e tem teto');
+// Compartilhar leva link + nome + senha
+const msgCompartilhar = C.textoCompartilharSenha('Maria', '1234', baseSite);
+ok(msgCompartilhar.includes(baseSite) && msgCompartilhar.includes('Nome: Maria') &&
+   msgCompartilhar.includes('Senha: 1234') && /mesma lista/.test(msgCompartilhar),
+   'mensagem de compartilhar leva link, nome e senha');
+// Registro guarda nome de acesso e senha só neste aparelho
+let regSenha = C.registrarLista(null,
+  { sala: salaSenhaMaria, nome: 'Lista de Maria', nomeAcesso: 'Maria',
+    senha: '1234', tipo: 'propria' }, 7000);
+ok(regSenha.listas[0].nomeAcesso === 'Maria' && regSenha.listas[0].senha === '1234',
+   'registro guarda acesso pra compartilhar depois');
+regSenha = C.registrarLista(regSenha, { sala: salaSenhaMaria, nome: '' }, 8000);
+ok(regSenha.listas[0].senha === '1234', 'reabrir não apaga a senha guardada');
+// Isolamento: lista por senha não mistura com a da família nem com outra
+ok(C.chaveLocal(salaSenhaMaria, FAMILIA) !== C.chaveLocal(FAMILIA, FAMILIA) &&
+   C.chaveLocal(salaSenhaMaria, FAMILIA) !==
+     C.chaveLocal(C.salaPorNomeSenha('João', '1234'), FAMILIA),
+   'cada nome+senha tem chave local própria');
+
+const voltaDoBanco = C.normalizarEstado(
+  { versao: 1, nomeLista: 'Lista de Maria', nomeAcesso: 'Maria',
+    atual: { mes: '2026-12' } }, Date.now(), { emBranco: true });
+ok(voltaDoBanco.base.length === 0 && voltaDoBanco.atual.itens.length === 0 &&
+   voltaDoBanco.nomeLista === 'Lista de Maria',
+   'lista em branco voltando do Firebase (sem listas vazias) não quebra');
 console.log('OK — ' + n + ' verificações passaram');

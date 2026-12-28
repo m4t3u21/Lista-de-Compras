@@ -13,14 +13,26 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   nada; depois disso, o link simples também abre direto nela naquele
   celular. Quem já usava antes continua caindo direto.
 - **Pessoa nova:** abre o link simples num aparelho sem lista salva e vê
-  **"Minha lista"** (digita só o nome; a lista nasce **em branco**, só
-  dela, e fica salva naquele celular — reabrir cai direto nela) ou
-  **"Entrar numa lista"** (pede o link de compartilhamento pra quem já
-  tem a lista). Cada lista é isolada: quem entra pelo link dela não vê
-  a lista de outra pessoa, e a tela inicial não lista listas de ninguém.
+  **"Minha lista"** (digita o nome e define uma **senha de 4 números**;
+  a lista nasce **em branco**, só dela, e fica salva naquele celular —
+  reabrir cai direto nela, sem pedir a senha de novo) ou
+  **"Entrar numa lista"** (digita o nome e a senha que a pessoa passou).
+  De qualquer celular, nome+senha certos abrem a mesma lista salva.
+  Cada lista é isolada: ninguém vê a lista de outra pessoa sem saber
+  nome e senha, e a tela inicial não lista listas de ninguém. Se já
+  existir lista com o mesmo nome e senha, o site avisa e oferece entrar
+  nela. Senha esquecida não tem recuperação, e a orientação na tela é
+  não usar senha de banco: 4 números são só 10 mil combinações, a
+  proteção é nome+senha juntos e a espera entre tentativas erradas.
+- **Lista da família por nome+senha:** de outro celular, dá pra entrar
+  nela por **"Entrar numa lista"** com o nome **Família** e a senha de
+  4 números definida pelo Mateus (não fica escrita aqui nem no site).
+  No celular do pai, nada muda: link direto, sem digitar nada.
 - **Compartilhar:** botão **"Compartilhar esta lista"** dentro da lista
-  manda o link pronto (WhatsApp ou copiar). Quem toca entra na mesma
-  lista, sem digitar código.
+  monta a mensagem pronta (WhatsApp ou copiar) com o link do site, o
+  nome da lista e a senha. Quem recebe entra na mesma lista. Link
+  antigo com código (`?sala=`) continua funcionando pras listas já
+  criadas.
 - **Trocar de lista:** no fim da página, em "Compartilhar e trocar de
   lista", aparecem as listas salvas naquele celular e o botão de criar
   outra. Trocar não apaga nada.
@@ -43,7 +55,7 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
 - O site **aprende**: marca anotada uma vez volta no mês seguinte; item sobrando
   2 meses seguidos sugere diminuir a quantidade; extra repetido sugere entrar na
   lista de todo mês. Sugestão se aceita ou ignora com um toque.
-- Funciona **sem internet** no mercado depois de abrir uma vez. Sem cadastro, sem senha.
+- Funciona **sem internet** no mercado depois de abrir uma vez. Sem cadastro: a lista é o nome + a senha de 4 números.
 
 ## Ligar a sincronia entre os dois celulares (Firebase gratuito)
 
@@ -70,10 +82,12 @@ só sem sincronizar. Pra ligar (uma vez só, ~5 minutos):
    }
    ```
 
-   > Atenção: com essa regra, quem souber o nome da sala consegue ler e mexer
-   > na lista. Por isso a sala tem que ser um nome difícil de adivinhar
-   > (ex.: `familia-correa-7k2p9`) e o link do site não deve ser espalhado.
-   > É uma lista de compras, não dado bancário — mas a escolha é consciente.
+> Atenção: com essa regra, quem souber o nome da sala consegue ler e mexer
+   > na lista. As salas novas são uma impressão (hash) do nome+senha da
+   > lista — a senha não vai pro banco nem fica legível no site — mas
+   > 4 números são fracos contra chute insistente fora do site. É uma
+   > lista de compras, não dado bancário — a escolha é consciente, e a
+   > regra atual já cobre as salas novas, sem mexer no console de novo.
 
 5. Em **Configurações do projeto** (engrenagem) → **Seus apps** → ícone da Web
    (`</>`), registrar o app e copiar o bloco `firebaseConfig`.

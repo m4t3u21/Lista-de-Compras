@@ -135,6 +135,12 @@
         border:2px solid var(--verde); border-radius:14px; cursor:pointer; padding:10px 14px}
   .listas-celular button[disabled]{background:var(--verde-claro); cursor:default; opacity:1}
   .btn-trocar{border-color:var(--linha)}
+  .campo-senha{font-size:36px !important; letter-spacing:14px; text-align:center; font-weight:800}
+  .msg-form{display:none; font-size:20px; font-weight:700; color:var(--vermelho); margin:14px 0 0}
+  .msg-form.visivel{display:block}
+  .modal textarea{width:100%; min-height:150px; font-size:20px; padding:12px 14px;
+        border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto);
+        font-family:inherit; resize:vertical}
   @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
 </style>
 </head>
@@ -147,13 +153,25 @@
     <div class="painel-inicio" id="formMinhaLista" hidden>
       <label for="nomePessoa">Seu nome</label>
       <input id="nomePessoa" autocomplete="name" placeholder="Ex.: Maria">
+      <label for="senhaPessoa" style="margin-top:16px">Senha de 4 números</label>
+      <input class="campo-senha" id="senhaPessoa" type="password" inputmode="numeric"
+             autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
       <button class="btn-grande btn-adicionar" id="btnCriarLista" type="button">Criar minha lista</button>
-      <p>Sua lista nasce em branco, só sua: ninguém vê a lista de outra pessoa. Neste celular, toda vez que abrir o site, você cai direto nela. Sem senha e sem código.</p>
+      <p class="msg-form" id="msgCriar" role="alert"></p>
+      <button class="btn-grande btn-terminar" id="btnEntrarExistente" type="button" hidden>Entrar nessa lista</button>
+      <p>Sua lista nasce em branco, só sua: ninguém vê a lista de outra pessoa. Pra entrar de outro celular, é só digitar o mesmo nome e a mesma senha.</p>
+      <p><b>Guarda bem a senha:</b> se esquecer, não tem como recuperar a lista. E não usa a senha do banco — aqui é só lista de compras.</p>
     </div>
     <button class="btn-grande btn-terminar" id="btnEntrarLista" type="button">Entrar numa lista</button>
-    <div class="painel-inicio" id="explicaEntrar" hidden>
-      <p>Peça o link pra quem já tem a lista: a pessoa toca em <b>Compartilhar esta lista</b> dentro da lista dela e manda o link pra você, por exemplo no WhatsApp.</p>
-      <p>Aí é só tocar no link que você entra na mesma lista, sem digitar nada.</p>
+    <div class="painel-inicio" id="formEntrarLista" hidden>
+      <label for="nomeEntrada">Nome da lista</label>
+      <input id="nomeEntrada" autocomplete="off" placeholder="Ex.: Maria">
+      <label for="senhaEntrada" style="margin-top:16px">Senha de 4 números</label>
+      <input class="campo-senha" id="senhaEntrada" type="password" inputmode="numeric"
+             autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+      <button class="btn-grande btn-adicionar" id="btnConfirmarEntrada" type="button">Entrar na lista</button>
+      <p class="msg-form" id="msgEntrar" role="alert"></p>
+      <p>Digita o nome e a senha que a pessoa te passou. Quem não sabe os dois, não entra e não vê a lista.</p>
     </div>
     <button class="btn-discreto" id="btnListaFamilia" type="button">É a lista da família</button>
   </section>
@@ -487,8 +505,16 @@ const CompraMes = (() => {
      cortada) não pode derrubar a página: completa o que falta em vez
      de deixar a lista sem renderizar e os toques mortos. */
   function normalizarEstado(estado, agora, opcoes) {
-    if (!estado || !estado.atual || !Array.isArray(estado.atual.itens) ||
-        !Array.isArray(estado.base)) return estadoInicial(agora, opcoes);
+    if (!estado || !estado.atual || typeof estado.atual !== 'object')
+      return estadoInicial(agora, opcoes);
+    // O Firebase apaga listas vazias ao guardar: lista em branco volta
+    // sem base/itens. Isso é lista vazia de verdade, não estado quebrado.
+    if (!Array.isArray(estado.base))
+      estado.base = (opcoes && opcoes.emBranco) ? [] : null;
+    if (!Array.isArray(estado.atual.itens))
+      estado.atual.itens = (opcoes && opcoes.emBranco) ? [] : null;
+    if (!estado.base || !estado.atual.itens)
+      return estadoInicial(agora, opcoes);
     estado.categoriasAprendidas =
       estado.categoriasAprendidas && typeof estado.categoriasAprendidas === 'object'
         ? estado.categoriasAprendidas : {};
@@ -582,10 +608,14 @@ const CompraMes = (() => {
     const existente = listas.find(l => l.sala === entrada.sala);
     if (existente) {
       if (entrada.nome) existente.nome = entrada.nome;
+      if (entrada.nomeAcesso) existente.nomeAcesso = entrada.nomeAcesso;
+      if (entrada.senha) existente.senha = entrada.senha;
       if (entrada.tipo) existente.tipo = entrada.tipo;
       existente.ultimaVez = agora;
     } else {
       listas.push({ sala: entrada.sala, nome: entrada.nome || '',
+                    nomeAcesso: entrada.nomeAcesso || '',
+                    senha: entrada.senha || '',
                     tipo: entrada.tipo || 'compartilhada', ultimaVez: agora });
     }
     return { atual: entrada.sala, listas };
@@ -621,6 +651,58 @@ const CompraMes = (() => {
     nomeEstado || nomeSalvo ||
     (sala === salaPadrao ? 'Lista da família' : 'Lista compartilhada');
 
+  /* ===== Acesso por nome + senha de 4 números =====
+     Nome+senha apontam sempre pra mesma sala sincronizada, de qualquer
+     celular, sem link com código pra guardar. A sala é uma impressão
+     (hash) do nome e da senha: a senha em si não vai pro banco nem fica
+     legível no código. Honesto: 4 números são só 10 mil combinações —
+     a proteção é nome+senha juntos e a espera entre tentativas erradas,
+     não é segurança de banco. */
+  const normalizarNomeAcesso = nome =>
+    normalizar(nome).replace(/\s+/g, ' ')
+      .replace(/^lista (de|da|do|das|dos) /, '').trim();
+  const senhaValida = senha => /^\d{4}$/.test(String(senha || ''));
+  function hash53(texto, semente) {
+    let h1 = 0xdeadbeef ^ (semente || 0), h2 = 0x41c6ce57 ^ (semente || 0);
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
+         Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
+         Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  function salaPorNomeSenha(nome, senha) {
+    if (!normalizarNomeAcesso(nome) || !senhaValida(senha)) return null;
+    const texto = normalizarNomeAcesso(nome) + '|' + senha + '|compra-do-mes';
+    return 'l-' + hash53(texto, 1).toString(36) + hash53(texto, 2).toString(36);
+  }
+  const ehNomeFamilia = nome =>
+    ['familia', 'pai'].includes(normalizarNomeAcesso(nome));
+  // Impressão do acesso da família (nome+senha definidos pelo Mateus);
+  // a senha não aparece escrita em lugar nenhum do site.
+  const ACESSO_FAMILIA = 'l-1wbtnfrajsv11dv03pdrh4';
+  function salaDeAcesso(nome, senha, salaPadrao) {
+    if (ehNomeFamilia(nome))
+      return salaPorNomeSenha('familia', senha) === ACESSO_FAMILIA
+        ? (salaPadrao || 'familia') : null;
+    return salaPorNomeSenha(nome, senha);
+  }
+  // Espera entre tentativas erradas: errou pouco, espera pouco; insistiu
+  // chutando, espera mais. Nunca trava de verdade.
+  const esperaTentativas = falhas =>
+    falhas > 6 ? 60
+      : [0, 0, 0, 5, 10, 20, 40][Math.max(falhas || 0, 0)];
+  const textoCompartilharSenha = (nomeAcesso, senha, link) =>
+    'Oi! Entra na minha lista no Compra do Mês: ' + link +
+    '\nToca em "Entrar numa lista" e digita:' +
+    '\nNome: ' + nomeAcesso +
+    '\nSenha: ' + senha +
+    '\nQuem entra vê e marca na mesma lista.';
+
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            categorizarItem, aprenderCategoria, adicionarItem,
@@ -628,7 +710,9 @@ const CompraMes = (() => {
            sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado, normalizarEstado,
            resolverSala, chaveLocal, slugNome, gerarSala, decidirEntrada,
            registrarLista, registroDeChaves, linkCompartilhar,
-           textoCompartilhar, nomeDaLista };
+           textoCompartilhar, nomeDaLista, normalizarNomeAcesso, senhaValida,
+           salaPorNomeSenha, ehNomeFamilia, salaDeAcesso, esperaTentativas,
+           textoCompartilharSenha };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 </script>
@@ -972,88 +1056,304 @@ function abrirSala(sala) {
   location.search = sala === SALA_PADRAO
     ? '?familia=1' : '?sala=' + encodeURIComponent(sala);
 }
-function criarLista(nomeBruto) {
+
+/* Banco sincronizado pela porta da frente (REST): criar/entrar por
+   nome+senha precisa conferir se a lista existe antes de abrir. A regra
+   atual do Firebase (salas/$sala) já cobre as salas novas — ninguém
+   precisa mexer no console de novo. */
+const cfgSync = window.FIREBASE_CONFIG;
+const temSync = !!(cfgSync && cfgSync.apiKey && cfgSync.databaseURL);
+const urlSalaRemota = sala =>
+  cfgSync.databaseURL.replace(/\/$/, '') + '/salas/' +
+  encodeURIComponent(sala) + '.json';
+async function lerSalaRemota(sala) {
+  const r = await fetch(urlSalaRemota(sala));
+  if (!r.ok) throw new Error('banco respondeu ' + r.status);
+  return r.json();
+}
+async function gravarSalaRemota(sala, estadoNovo) {
+  const r = await fetch(urlSalaRemota(sala), {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado: estadoNovo, aparelho: aparelhoId,
+                           atualizadoEm: estadoNovo.atualizadoEm })
+  });
+  if (!r.ok) throw new Error('banco respondeu ' + r.status);
+}
+const MSG_SEM_INTERNET =
+  'Precisa de internet pra criar ou entrar numa lista pela primeira vez. ' +
+  'Confere a conexão e tenta de novo.';
+
+/* Espera entre tentativas erradas, guardada neste aparelho. */
+const CHAVE_TENTATIVAS = 'compraDoMes.tentativas.v1';
+function lerTentativas() {
+  try { return JSON.parse(armazenamento.getItem(CHAVE_TENTATIVAS)) || {}; }
+  catch (e) { return {}; }
+}
+function gravarTentativas(t) {
+  try { armazenamento.setItem(CHAVE_TENTATIVAS, JSON.stringify(t)); } catch (e) {}
+}
+const esperaRestante = () =>
+  Math.max(0, Math.ceil(((lerTentativas().ate || 0) - Date.now()) / 1000));
+function registrarFalha() {
+  const t = lerTentativas();
+  t.falhas = (t.falhas || 0) + 1;
+  t.ate = Date.now() + CompraMes.esperaTentativas(t.falhas) * 1000;
+  gravarTentativas(t);
+  return t.falhas;
+}
+const limparFalhas = () => gravarTentativas({ falhas: 0, ate: 0 });
+
+function mostrarMsg(el, texto) {
+  if (!el) { if (texto) avisar(texto); return; }
+  el.textContent = texto || '';
+  el.classList.toggle('visivel', !!texto);
+}
+function validarAcesso(nome, senha) {
+  if (!CompraMes.normalizarNomeAcesso(nome))
+    return 'Escreve o nome primeiro.';
+  if (!CompraMes.senhaValida(senha))
+    return 'A senha precisa ter 4 números.';
+  return '';
+}
+
+async function criarLista(nomeBruto, senha, opcoes) {
+  const { msg, btnExistente } = opcoes || {};
   const nome = String(nomeBruto || '').trim().replace(/\s+/g, ' ');
-  if (!nome) { avisar('Escreve seu nome primeiro.'); return; }
-  const aleatorio = () => {
-    if (window.crypto && crypto.getRandomValues) {
-      const a = new Uint32Array(2);
-      crypto.getRandomValues(a);
-      return a[0].toString(36) + a[1].toString(36);
+  mostrarMsg(msg, '');
+  if (btnExistente) btnExistente.hidden = true;
+  const erro = validarAcesso(nome, senha);
+  if (erro) { mostrarMsg(msg, erro); return; }
+  if (CompraMes.ehNomeFamilia(nome)) {
+    mostrarMsg(msg, 'Esse nome é da lista da família. ' +
+      'Usa "Entrar numa lista" com a senha da família.');
+    return;
+  }
+  if (!temSync) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
+  const sala = CompraMes.salaPorNomeSenha(nome, senha);
+  let remoto;
+  try { remoto = await lerSalaRemota(sala); }
+  catch (e) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
+  if (remoto && remoto.estado) {
+    mostrarMsg(msg, 'Já existe uma lista com esse nome e essa senha. ' +
+      'Se for a sua, entra nela. Se não for, troca o nome ou a senha.');
+    if (btnExistente) {
+      btnExistente.hidden = false;
+      btnExistente.onclick = () => entrarLista(nome, senha, { msg });
     }
-    return Math.random().toString(36).slice(2);
-  };
-  const sala = CompraMes.gerarSala(nome, aleatorio);
+    return;
+  }
   const nomeLista = 'Lista de ' + nome;
   const novoEstado = CompraMes.estadoInicial(Date.now(), { emBranco: true });
   novoEstado.nomeLista = nomeLista;
+  novoEstado.nomeAcesso = nome;
+  try { await gravarSalaRemota(sala, novoEstado); }
+  catch (e) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
   try {
     armazenamento.setItem(CompraMes.chaveLocal(sala, SALA_PADRAO),
                          JSON.stringify(novoEstado));
   } catch (e) {}
   registro = CompraMes.registrarLista(registro,
-    { sala, nome: nomeLista, tipo: 'propria' }, Date.now());
+    { sala, nome: nomeLista, nomeAcesso: nome, senha, tipo: 'propria' },
+    Date.now());
   guardarRegistro();
   location.search = '?sala=' + encodeURIComponent(sala);
 }
+
+async function entrarLista(nomeBruto, senha, opcoes) {
+  const { msg } = opcoes || {};
+  const nome = String(nomeBruto || '').trim().replace(/\s+/g, ' ');
+  mostrarMsg(msg, '');
+  const erro = validarAcesso(nome, senha);
+  if (erro) { mostrarMsg(msg, erro); return; }
+  const espera = esperaRestante();
+  if (espera > 0) {
+    mostrarMsg(msg, 'Muitas tentativas. Espera ' + espera +
+      ' segundos e tenta de novo.');
+    return;
+  }
+  const sala = CompraMes.salaDeAcesso(nome, senha, SALA_PADRAO);
+  const falhar = () => {
+    const falhas = registrarFalha();
+    const seg = CompraMes.esperaTentativas(falhas);
+    mostrarMsg(msg, 'Nome ou senha não conferem. Confere e tenta de novo.' +
+      (seg ? ' Espera ' + seg + ' segundos antes da próxima tentativa.' : ''));
+  };
+  if (!sala) { falhar(); return; }
+  if (sala !== SALA_PADRAO) {
+    if (!temSync) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
+    let remoto;
+    try { remoto = await lerSalaRemota(sala); }
+    catch (e) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
+    if (!remoto || !remoto.estado) { falhar(); return; }
+  }
+  limparFalhas();
+  const ehFamilia = sala === SALA_PADRAO;
+  registro = CompraMes.registrarLista(registro, {
+    sala,
+    nome: ehFamilia ? 'Lista da família' : 'Lista de ' + nome,
+    nomeAcesso: ehFamilia ? 'Família' : nome,
+    senha, tipo: ehFamilia ? 'familia' : 'compartilhada'
+  }, Date.now());
+  guardarRegistro();
+  location.search = ehFamilia ? '?familia=1' : '?sala=' + encodeURIComponent(sala);
+}
+
 $('btnMinhaLista').onclick = () => {
   $('formMinhaLista').hidden = !$('formMinhaLista').hidden;
-  $('explicaEntrar').hidden = true;
+  $('formEntrarLista').hidden = true;
   if (!$('formMinhaLista').hidden) $('nomePessoa').focus();
 };
-$('btnCriarLista').onclick = () => criarLista($('nomePessoa').value);
-$('nomePessoa').addEventListener('keydown', ev => {
-  if (ev.key === 'Enter') criarLista($('nomePessoa').value);
-});
+$('btnCriarLista').onclick = () => criarLista(
+  $('nomePessoa').value, $('senhaPessoa').value,
+  { msg: $('msgCriar'), btnExistente: $('btnEntrarExistente') });
 $('btnEntrarLista').onclick = () => {
-  $('explicaEntrar').hidden = !$('explicaEntrar').hidden;
+  $('formEntrarLista').hidden = !$('formEntrarLista').hidden;
   $('formMinhaLista').hidden = true;
+  if (!$('formEntrarLista').hidden) $('nomeEntrada').focus();
 };
+$('btnConfirmarEntrada').onclick = () => entrarLista(
+  $('nomeEntrada').value, $('senhaEntrada').value, { msg: $('msgEntrar') });
+for (const [campo, acao] of [['senhaPessoa', 'btnCriarLista'],
+                             ['senhaEntrada', 'btnConfirmarEntrada']]) {
+  $(campo).addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') $(acao).click();
+  });
+  $(campo).addEventListener('input', ev => {
+    ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4);
+  });
+}
 $('btnListaFamilia').onclick = () => { location.search = '?familia=1'; };
 
-$('btnCompartilhar').onclick = () => {
-  const link = CompraMes.linkCompartilhar(
-    location.origin + location.pathname, SALA, SALA_PADRAO);
-  const texto = CompraMes.textoCompartilhar(nomeAtual(), link);
+/* Compartilhar: com nome+senha, a mensagem leva o link do site, o nome
+   e a senha — quem recebe entra na mesma lista. Lista antiga (link com
+   código, sem senha) continua compartilhável pelo link. */
+function nomeAcessoAtual() {
+  const reg = registroAtual();
+  if (SALA === SALA_PADRAO) return 'Família';
+  return reg.nomeAcesso || (estado && estado.nomeAcesso) ||
+    String(nomeAtual()).replace(/^Lista (de|da|do) /, '');
+}
+function abrirCompartilhar() {
+  const linkSite = location.origin + location.pathname;
+  const nomeAcesso = nomeAcessoAtual();
+  const senhaConhecida = registroAtual().senha || '';
+  const linkAntigo = CompraMes.linkCompartilhar(linkSite, SALA, SALA_PADRAO);
   abrirModal('<h3>Compartilhar esta lista</h3>' +
-    '<p style="font-size:20px">Manda este link pra outra pessoa. Quem tocar nele ' +
-    'entra na mesma lista, sem digitar nada — e o que um marca, aparece no outro celular.</p>' +
-    '<label>Link da lista</label>' +
-    '<input id="cLink" readonly value="' + esc(link) + '">' +
-    '<div class="acoes"><button class="btn-nao" id="cCopiar">Copiar link</button>' +
-    '<button class="btn-sim" id="cWhats">Enviar pelo WhatsApp</button></div>' +
-    (navigator.share
-      ? '<div class="acoes"><button class="btn-nao" id="cOutros">Compartilhar de outro jeito</button></div>'
-      : '') +
-    '<div class="acoes"><button class="btn-nao" id="cVoltar">Voltar</button></div>');
+    '<div id="cMensagem"></div>' +
+    (senhaConhecida ? '' :
+      '<p style="font-size:20px">Pra outra pessoa entrar pelo nome e senha, ' +
+      'confirma a senha de 4 números desta lista:</p>' +
+      '<label>Nome da lista</label><input id="cNome" value="' + esc(nomeAcesso) + '">' +
+      '<label>Senha de 4 números</label>' +
+      '<input class="campo-senha" id="cSenha" type="password" inputmode="numeric" ' +
+      'autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">' +
+      '<p class="msg-form" id="cMsg" role="alert"></p>' +
+      '<div class="acoes"><button class="btn-sim" id="cGerar">Mostrar a mensagem</button></div>') +
+    '<label>Link antigo desta lista</label>' +
+    '<input id="cLink" readonly value="' + esc(linkAntigo) + '">' +
+    '<p style="font-size:18px;color:var(--cinza)">Quem tocar nesse link também ' +
+    'entra na mesma lista, sem digitar nada. Manda só pra quem vai comprar junto.</p>' +
+    '<div class="acoes"><button class="btn-nao" id="cCopiarLink">Copiar link</button>' +
+    '<button class="btn-nao" id="cVoltar">Voltar</button></div>');
   $('cVoltar').onclick = fecharModal;
-  $('cWhats').onclick = () =>
-    window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
-  $('cCopiar').onclick = () => {
-    const feito = () => avisar('Link copiado. Agora é só colar e mandar.');
+  const copiar = (texto, campo) => {
+    const feito = () => avisar('Copiado. Agora é só colar e mandar.');
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).then(feito, () => {
-        $('cLink').select(); avisar('Segura o link pra copiar.');
+      navigator.clipboard.writeText(texto).then(feito, () => {
+        if (campo) campo.select();
+        avisar('Segura o texto pra copiar.');
       });
-    } else { $('cLink').select(); avisar('Segura o link pra copiar.'); }
+    } else {
+      if (campo) campo.select();
+      avisar('Segura o texto pra copiar.');
+    }
   };
-  if ($('cOutros')) $('cOutros').onclick = () =>
-    navigator.share({ title: 'Compra do Mês', text: texto, url: link }).catch(() => {});
-};
+  $('cCopiarLink').onclick = () => copiar(linkAntigo, $('cLink'));
+  const mostrarMensagem = (nome, senha) => {
+    const texto = CompraMes.textoCompartilharSenha(nome, senha, linkSite);
+    $('cMensagem').innerHTML =
+      '<p style="font-size:20px">Manda esta mensagem pra outra pessoa. ' +
+      'Ela abre o site, toca em <b>Entrar numa lista</b> e digita o nome e a ' +
+      'senha — e cai na mesma lista que você.</p>' +
+      '<label>Mensagem pronta</label>' +
+      '<textarea id="cTexto" readonly>' + esc(texto) + '</textarea>' +
+      '<div class="acoes"><button class="btn-nao" id="cCopiar">Copiar mensagem</button>' +
+      '<button class="btn-sim" id="cWhats">Enviar pelo WhatsApp</button></div>' +
+      (navigator.share
+        ? '<div class="acoes"><button class="btn-nao" id="cOutros">Compartilhar de outro jeito</button></div>'
+        : '');
+    $('cWhats').onclick = () =>
+      window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+    $('cCopiar').onclick = () => copiar(texto, $('cTexto'));
+    if ($('cOutros')) $('cOutros').onclick = () =>
+      navigator.share({ title: 'Compra do Mês', text: texto }).catch(() => {});
+  };
+  if (senhaConhecida) {
+    mostrarMensagem(nomeAcesso, senhaConhecida);
+  } else {
+    $('cSenha').addEventListener('input', ev => {
+      ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+    $('cGerar').onclick = () => {
+      const nome = $('cNome').value.trim();
+      const senha = $('cSenha').value;
+      if (CompraMes.salaDeAcesso(nome, senha, SALA_PADRAO) !== SALA) {
+        mostrarMsg($('cMsg'),
+          'Nome ou senha não conferem com esta lista. ' +
+          'Se ela foi criada pelo link antigo, compartilha pelo link aqui embaixo.');
+        return;
+      }
+      registro = CompraMes.registrarLista(registro,
+        { sala: SALA, nomeAcesso: nome, senha }, Date.now());
+      guardarRegistro();
+      mostrarMensagem(nome, senha);
+    };
+  }
+}
+$('btnCompartilhar').onclick = abrirCompartilhar;
 
 function abrirCriarOutra() {
   abrirModal('<h3>Criar outra lista</h3>' +
-    '<p style="font-size:20px">Uma lista nova em branco, separada desta — ninguém vê a lista da outra pessoa. As outras listas ' +
-    'deste celular continuam guardadas.</p>' +
+    '<p style="font-size:20px">Uma lista nova em branco, separada desta — ' +
+    'ninguém vê a lista da outra pessoa. As outras listas deste celular ' +
+    'continuam guardadas.</p>' +
     '<label>Seu nome</label><input id="nNome" autocomplete="name" placeholder="Ex.: Maria">' +
+    '<label>Senha de 4 números</label>' +
+    '<input class="campo-senha" id="nSenha" type="password" inputmode="numeric" ' +
+    'autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">' +
+    '<p style="font-size:18px;color:var(--cinza)">Guarda bem a senha: se esquecer, ' +
+    'não tem como recuperar. Não usa a senha do banco.</p>' +
+    '<p class="msg-form" id="nMsg" role="alert"></p>' +
+    '<button class="btn-grande btn-terminar" id="nExistente" type="button" hidden>Entrar nessa lista</button>' +
     '<div class="acoes"><button class="btn-nao" id="nVoltar">Voltar</button>' +
     '<button class="btn-sim" id="nCriar">Criar lista</button></div>');
   $('nVoltar').onclick = fecharModal;
-  $('nCriar').onclick = () => criarLista($('nNome').value);
-  $('nNome').addEventListener('keydown', ev => {
-    if (ev.key === 'Enter') criarLista($('nNome').value);
+  $('nCriar').onclick = () => criarLista($('nNome').value, $('nSenha').value,
+    { msg: $('nMsg'), btnExistente: $('nExistente') });
+  $('nSenha').addEventListener('input', ev => {
+    ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4);
   });
   $('nNome').focus();
+}
+
+function abrirEntrarOutra() {
+  abrirModal('<h3>Entrar em outra lista</h3>' +
+    '<p style="font-size:20px">Digita o nome e a senha de 4 números da lista. ' +
+    'As listas deste celular continuam guardadas.</p>' +
+    '<label>Nome da lista</label><input id="eNome" autocomplete="off" placeholder="Ex.: Maria">' +
+    '<label>Senha de 4 números</label>' +
+    '<input class="campo-senha" id="eSenha" type="password" inputmode="numeric" ' +
+    'autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">' +
+    '<p class="msg-form" id="eMsg" role="alert"></p>' +
+    '<div class="acoes"><button class="btn-nao" id="eVoltar">Voltar</button>' +
+    '<button class="btn-sim" id="eEntrar">Entrar na lista</button></div>');
+  $('eVoltar').onclick = fecharModal;
+  $('eEntrar').onclick = () => entrarLista($('eNome').value, $('eSenha').value,
+    { msg: $('eMsg') });
+  $('eSenha').addEventListener('input', ev => {
+    ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4);
+  });
+  $('eNome').focus();
 }
 
 /* ================= Sincronia (Firebase, opcional) ================= */
@@ -1063,7 +1363,8 @@ function desenharSync() {
     .sort((a, b) => (b.ultimaVez || 0) - (a.ultimaVez || 0));
   $('sync').innerHTML = '<h3>Compartilhar e trocar de lista</h3>' + (ligado
     ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular. ' +
-      'Pra outra pessoa entrar nesta lista, toca em <b>Compartilhar esta lista</b> lá em cima.</p>'
+      'Pra outra pessoa entrar nesta lista, toca em <b>Compartilhar esta lista</b> lá em cima ' +
+      'e manda o nome e a senha. Pra entrar na lista de outra pessoa, usa o botão aqui embaixo.</p>'
     : '<p>Sincronia <b>desligada</b> por enquanto — a lista funciona normal neste aparelho.</p>') +
     '<div class="listas-celular"><p class="rotulo-listas">Listas neste celular</p>' +
     listas.map(l => {
@@ -1073,10 +1374,12 @@ function desenharSync() {
         (l.sala === SALA ? ' disabled' : '') + '>' + esc(nome) +
         (l.sala === SALA ? ' — aberta agora' : '') + '</button>';
     }).join('') + '</div>' +
+    '<button class="btn-trocar" id="btnEntrarOutra" type="button">Entrar em outra lista</button>' +
     '<button class="btn-trocar" id="btnCriarOutra" type="button">Criar outra lista</button>';
   document.querySelectorAll('[data-trocar]').forEach(b =>
     b.onclick = () => abrirSala(b.dataset.trocar));
   $('btnCriarOutra').onclick = abrirCriarOutra;
+  $('btnEntrarOutra').onclick = abrirEntrarOutra;
 }
 
 (function ligarSync() {
@@ -1110,12 +1413,13 @@ function desenharSync() {
       if (remoto.aparelho === aparelhoId) return;
       const adotar = CompraMes.estadoIntocado(estado) ||
         (remoto.atualizadoEm || 0) > (estado.atualizadoEm || 0);
-      if (adotar && remoto.estado.atual && Array.isArray(remoto.estado.base)) {
+      if (adotar && remoto.estado.atual) {
         estado = CompraMes.normalizarEstado(remoto.estado, Date.now(),
           { emBranco: SALA !== SALA_PADRAO });
         if (estado.nomeLista) {
           registro = CompraMes.registrarLista(registro,
-            { sala: SALA, nome: estado.nomeLista }, Date.now());
+            { sala: SALA, nome: estado.nomeLista,
+              nomeAcesso: estado.nomeAcesso || '' }, Date.now());
           guardarRegistro();
         }
         salvar(true); desenhar();

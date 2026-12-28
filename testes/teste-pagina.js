@@ -31,6 +31,16 @@ function abrir(url, opcoes = {}) {
         sala: 'familia-correa-7k2p9'
       };
       window.scrollTo = () => {};
+      // Banco falso compartilhado entre "celulares" (Map sala -> registro)
+      const banco = opcoes.banco || new Map();
+      window.fetch = async (url, opts = {}) => {
+        const m = String(url).match(/\/salas\/([^/.]+)\.json/);
+        const sala = m ? decodeURIComponent(m[1]) : null;
+        if ((opts.method || 'GET') === 'PUT')
+          banco.set(sala, JSON.parse(opts.body));
+        return { ok: true, status: 200,
+                 json: async () => banco.has(sala) ? banco.get(sala) : null };
+      };
       if (opcoes.semStorage) {
         Object.defineProperty(window, 'localStorage', {
           get() { throw new Error('storage bloqueado'); }
@@ -45,6 +55,8 @@ function abrir(url, opcoes = {}) {
   return { w, doc: w.document, erros, clicar };
 }
 
+const tick = () => new Promise(r => setTimeout(r, 30));
+(async () => {
 /* Pai: link da família entra direto, itens e botões respondem ao toque */
 {
   const { doc, erros, clicar } = abrir(BASE + '?familia=1');
@@ -91,16 +103,23 @@ function abrir(url, opcoes = {}) {
   ok(doc.body.classList.contains('escolha'), 'novo: tela de escolha aparece');
   ok(doc.getElementById('formMinhaLista').hidden, 'novo: formulário começa fechado');
   clicar(doc.getElementById('btnMinhaLista'));
-  ok(!doc.getElementById('formMinhaLista').hidden, '"Minha lista" abre o nome');
+  ok(!doc.getElementById('formMinhaLista').hidden, '"Minha lista" abre nome e senha');
+  ok(/não tem como recuperar/.test(doc.getElementById('formMinhaLista').textContent) &&
+     /senha do banco/.test(doc.getElementById('formMinhaLista').textContent),
+     'criação avisa: sem recuperação e nada de senha de banco');
   doc.getElementById('nomePessoa').value = 'Maria';
+  doc.getElementById('senhaPessoa').value = '1234';
   clicar(doc.getElementById('btnCriarLista'));
+  await tick();
   const reg = JSON.parse(w.localStorage.getItem('compraDoMes.listas.v1'));
-  ok(reg && /^maria-[a-z0-9]{10}$/.test(reg.atual), 'criar pelo nome gera a lista dela');
+  ok(reg && /^l-[a-z0-9]+$/.test(reg.atual), 'criar com nome+senha gera a lista dela');
+  ok(reg.listas[0].nomeAcesso === 'Maria' && reg.listas[0].senha === '1234',
+     'acesso guardado neste aparelho pra reabrir e compartilhar');
   const salvoMaria = JSON.parse(w.localStorage.getItem('compraDoMes.v1.' + reg.atual));
   ok(salvoMaria && salvoMaria.base.length === 0 && salvoMaria.atual.itens.length === 0,
      'lista dela nasce em branco, sem os 53 itens da família');
   clicar(doc.getElementById('btnEntrarLista'));
-  ok(!doc.getElementById('explicaEntrar').hidden, '"Entrar numa lista" explica o link');
+  ok(!doc.getElementById('formEntrarLista').hidden, '"Entrar numa lista" abre nome e senha');
   ok(erros.length === 0, 'novo: sem erro');
 }
 
@@ -235,4 +254,132 @@ function abrir(url, opcoes = {}) {
      'isolamento: sem erro');
 }
 
+
+/* Nome+senha: duplicado avisa, outro celular entra, senha errada não entra */
+{
+  const banco = new Map();
+  const a = abrir(BASE, { banco });
+  a.clicar(a.doc.getElementById('btnMinhaLista'));
+  a.doc.getElementById('nomePessoa').value = 'Maria';
+  a.doc.getElementById('senhaPessoa').value = '1234';
+  a.clicar(a.doc.getElementById('btnCriarLista'));
+  await tick();
+  const regA = JSON.parse(a.w.localStorage.getItem('compraDoMes.listas.v1'));
+  ok(banco.has(regA.atual), 'criar grava a lista no banco sincronizado');
+
+  // Outra pessoa tentando criar com o mesmo nome+senha: avisa, não sobrescreve
+  const b = abrir(BASE, { banco });
+  b.clicar(b.doc.getElementById('btnMinhaLista'));
+  b.doc.getElementById('nomePessoa').value = 'Maria';
+  b.doc.getElementById('senhaPessoa').value = '1234';
+  b.clicar(b.doc.getElementById('btnCriarLista'));
+  await tick();
+  ok(/Já existe uma lista/.test(b.doc.getElementById('msgCriar').textContent),
+     'nome+senha repetidos avisam na criação');
+  ok(!b.doc.getElementById('btnEntrarExistente').hidden,
+     'duplicado oferece entrar na lista existente');
+  b.clicar(b.doc.getElementById('btnEntrarExistente'));
+  await tick();
+  const regB = JSON.parse(b.w.localStorage.getItem('compraDoMes.listas.v1'));
+  ok(regB && regB.atual === regA.atual, 'entrar na existente cai na mesma lista');
+
+  // Outro celular, sem nada salvo: nome+senha certos entram na lista salva
+  const c = abrir(BASE, { banco });
+  c.clicar(c.doc.getElementById('btnEntrarLista'));
+  c.doc.getElementById('nomeEntrada').value = 'maria';
+  c.doc.getElementById('senhaEntrada').value = '1234';
+  c.clicar(c.doc.getElementById('btnConfirmarEntrada'));
+  await tick();
+  const regC = JSON.parse(c.w.localStorage.getItem('compraDoMes.listas.v1'));
+  ok(regC && regC.atual === regA.atual, 'outro celular entra com nome+senha certos');
+
+  // Senha errada: mensagem genérica, não entra, não revela a lista
+  const d = abrir(BASE, { banco });
+  d.clicar(d.doc.getElementById('btnEntrarLista'));
+  d.doc.getElementById('nomeEntrada').value = 'Maria';
+  d.doc.getElementById('senhaEntrada').value = '9999';
+  d.clicar(d.doc.getElementById('btnConfirmarEntrada'));
+  await tick();
+  ok(/Nome ou senha não conferem/.test(d.doc.getElementById('msgEntrar').textContent),
+     'senha errada mostra mensagem genérica');
+  const regD = JSON.parse(d.w.localStorage.getItem('compraDoMes.listas.v1') || 'null');
+  ok(!regD || regD.atual !== regA.atual, 'senha errada não entra na lista dela');
+  // Nome que não existe recebe a mesma mensagem (não vaza quem tem lista)
+  const e2 = abrir(BASE, { banco });
+  e2.clicar(e2.doc.getElementById('btnEntrarLista'));
+  e2.doc.getElementById('nomeEntrada').value = 'Ninguem';
+  e2.doc.getElementById('senhaEntrada').value = '1234';
+  e2.clicar(e2.doc.getElementById('btnConfirmarEntrada'));
+  await tick();
+  ok(/Nome ou senha não conferem/.test(e2.doc.getElementById('msgEntrar').textContent),
+     'nome inexistente recebe a mesma mensagem');
+  // Muitas tentativas: espera antes de tentar de novo
+  const f = abrir(BASE, {
+    banco,
+    preparar: w => w.localStorage.setItem('compraDoMes.tentativas.v1',
+      JSON.stringify({ falhas: 4, ate: Date.now() + 30000 }))
+  });
+  f.clicar(f.doc.getElementById('btnEntrarLista'));
+  f.doc.getElementById('nomeEntrada').value = 'Maria';
+  f.doc.getElementById('senhaEntrada').value = '1234';
+  f.clicar(f.doc.getElementById('btnConfirmarEntrada'));
+  await tick();
+  ok(/Espera \d+ segundos/.test(f.doc.getElementById('msgEntrar').textContent),
+     'tentativas seguidas geram espera');
+  ok(a.erros.length === 0 && b.erros.length === 0 && c.erros.length === 0 &&
+     d.erros.length === 0 && e2.erros.length === 0 && f.erros.length === 0,
+     'nome+senha: sem erro');
+}
+
+/* Família: pai direto sem senha; outro celular pede nome+senha */
+{
+  const { doc, erros, clicar } = abrir(BASE + '?familia=1');
+  ok(doc.querySelectorAll('li.item').length === 53,
+     'pai continua entrando direto pelo link da família, sem digitar nada');
+  clicar(doc.getElementById('btnCompartilhar'));
+  ok(!!doc.getElementById('cSenha'),
+     'compartilhar família sem senha guardada pede a senha pra mensagem');
+  doc.getElementById('cSenha').value = '0000';
+  clicar(doc.getElementById('cGerar'));
+  ok(/não conferem/.test(doc.getElementById('cMsg').textContent),
+     'senha errada não gera mensagem da família');
+  ok(erros.length === 0, 'família compartilhar: sem erro');
+  // Entrar na família com senha errada: genérico, não entra
+  const g = abrir(BASE, { banco: new Map() });
+  g.clicar(g.doc.getElementById('btnEntrarLista'));
+  g.doc.getElementById('nomeEntrada').value = 'Família';
+  g.doc.getElementById('senhaEntrada').value = '0000';
+  g.clicar(g.doc.getElementById('btnConfirmarEntrada'));
+  await tick();
+  ok(/Nome ou senha não conferem/.test(g.doc.getElementById('msgEntrar').textContent),
+     'família com senha errada não entra');
+  ok(g.erros.length === 0, 'família senha errada: sem erro');
+}
+
+/* Compartilhar com senha conhecida: mensagem com link, nome e senha */
+{
+  const sala = 'l-testecompartilhar';
+  const preparar = w => w.localStorage.setItem('compraDoMes.listas.v1', JSON.stringify({
+    atual: sala,
+    listas: [{ sala, nome: 'Lista de Maria', nomeAcesso: 'Maria',
+               senha: '1234', tipo: 'propria', ultimaVez: 1 }]
+  }));
+  const { doc, erros, clicar } = abrir(BASE + '?sala=' + sala, { preparar });
+  clicar(doc.getElementById('btnCompartilhar'));
+  const texto = doc.getElementById('cTexto').value;
+  ok(texto.includes(BASE) && texto.includes('Nome: Maria') &&
+     texto.includes('Senha: 1234') && /mesma lista/.test(texto),
+     'compartilhar gera mensagem com link, nome e senha');
+  ok(!!doc.getElementById('cWhats'), 'compartilhar tem botão de WhatsApp');
+  ok(doc.getElementById('cLink').value === BASE + '?sala=' + sala,
+     'link antigo continua disponível');
+  ok(!!doc.getElementById('btnEntrarOutra'),
+     'trocar de lista oferece entrar em outra por nome+senha');
+  clicar(doc.getElementById('btnEntrarOutra'));
+  ok(!!doc.getElementById('eNome') && !!doc.getElementById('eSenha'),
+     '"Entrar em outra lista" pede nome e senha');
+  ok(erros.length === 0, 'compartilhar com senha: sem erro');
+}
+
 console.log('OK — ' + n + ' verificações de página passaram');
+})().catch(e => { console.error(e); process.exit(1); });
