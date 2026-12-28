@@ -1,5 +1,5 @@
 // Compra do Mês — funciona sem internet no mercado depois de abrir uma vez.
-const CACHE = 'compra-do-mes-v1';
+const CACHE = 'compra-do-mes-v2';
 const ARQUIVOS = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {

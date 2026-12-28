@@ -17,7 +17,7 @@
   html{scroll-behavior:smooth}
   body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
        background:var(--fundo); color:var(--texto); font-size:20px; line-height:1.35}
-  .wrap{max-width:580px; margin:0 auto; padding:14px 14px 150px}
+  .wrap{max-width:580px; margin:0 auto; padding:14px 14px 270px}
   header h1{margin:6px 0 2px; font-size:40px; color:var(--verde); letter-spacing:-.5px}
   .mes{color:var(--cinza); font-size:19px; margin-bottom:12px; text-transform:capitalize}
   .cartao{background:#fff; border:1px solid var(--linha); border-radius:18px;
@@ -67,9 +67,10 @@
   .sugestao button{min-height:50px; padding:8px 16px; font-size:18px; font-weight:800; border-radius:12px; cursor:pointer}
   .btn-sim{background:var(--verde); color:#fff; border:none}
   .btn-nao{background:#fff; color:var(--cinza); border:2px solid var(--linha)}
-  .rodape{position:fixed; left:0; right:0; bottom:0; z-index:10;
+  .rodape{position:fixed; left:0; right:0; bottom:0; z-index:10; pointer-events:none;
           background:linear-gradient(transparent, var(--fundo) 26%); padding:22px 14px calc(14px + env(safe-area-inset-bottom))}
   .rodape .interno{max-width:580px; margin:0 auto; display:flex; flex-direction:column; gap:10px}
+  .rodape button{pointer-events:auto}
   .btn-grande{min-height:68px; font-size:25px; font-weight:800; border-radius:16px; cursor:pointer; width:100%}
   .btn-adicionar{background:var(--verde); color:#fff; border:none; box-shadow:0 4px 14px rgba(11,93,52,.35)}
   .btn-terminar{background:#fff; color:var(--verde); border:3px solid var(--verde)}
@@ -91,7 +92,7 @@
         border-top:1px solid var(--linha); font-size:20px}
   .resumo-linha b{color:var(--verde)}
   .faltou{color:var(--vermelho)}
-  .aviso{position:fixed; left:50%; transform:translateX(-50%); bottom:170px; z-index:30;
+  .aviso{pointer-events:none; position:fixed; left:50%; transform:translateX(-50%); bottom:170px; z-index:30;
         background:#173d27; color:#fff; font-size:19px; font-weight:700; padding:14px 20px;
         border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.3); display:none; max-width:92vw; text-align:center}
   .sync{margin-top:26px; background:#fff; border:1px solid var(--linha); border-radius:16px; padding:16px 18px}
@@ -102,13 +103,57 @@
   .historico{margin-top:16px}
   .vazio{padding:22px 16px; color:var(--cinza); font-size:19px; background:#fff;
          border:1px solid var(--linha); border-top:none; border-radius:0 0 14px 14px}
+  .nome-lista{font-size:22px; font-weight:800; color:var(--verde); margin-top:2px}
+  .btn-compartilhar{width:100%; min-height:58px; margin-top:12px; font-size:21px; font-weight:800;
+        color:var(--verde); background:#fff; border:3px solid var(--verde); border-radius:15px; cursor:pointer}
+  .btn-compartilhar:active{background:var(--verde-claro)}
+  .inicio{display:none; padding-top:28px}
+  body.escolha .inicio{display:block}
+  body.escolha .app, body.escolha .rodape{display:none}
+  .inicio h1{margin:6px 0 8px; font-size:44px; color:var(--verde); letter-spacing:-.5px}
+  .inicio-sub{font-size:22px; color:var(--cinza); margin:0 0 26px}
+  .inicio .btn-grande{margin-top:14px}
+  .painel-inicio{background:#fff; border:1px solid var(--linha); border-radius:18px;
+        box-shadow:0 2px 10px rgba(11,93,52,.08); padding:18px; margin-top:14px}
+  .painel-inicio label{display:block; font-size:19px; font-weight:700; color:var(--cinza); margin-bottom:6px}
+  .painel-inicio input{width:100%; min-height:62px; font-size:24px; padding:10px 14px;
+        border:2px solid var(--linha); border-radius:13px; color:var(--texto)}
+  .painel-inicio p{font-size:20px; margin:6px 0}
+  .btn-discreto{display:block; margin:30px auto 0; min-height:52px; padding:10px 18px; font-size:19px;
+        font-weight:700; color:var(--cinza); background:none; border:none; text-decoration:underline; cursor:pointer}
+  .rotulo-listas{font-weight:700; color:var(--texto) !important}
+  .listas-celular button, .btn-trocar{display:block; width:100%; min-height:56px; margin-top:10px;
+        font-size:20px; font-weight:800; color:var(--verde); background:#fff;
+        border:2px solid var(--verde); border-radius:14px; cursor:pointer; padding:10px 14px}
+  .listas-celular button[disabled]{background:var(--verde-claro); cursor:default; opacity:1}
+  .btn-trocar{border-color:var(--linha)}
   @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <section class="inicio" id="inicio">
+    <h1>Compra do Mês</h1>
+    <p class="inicio-sub">Sua lista de compras do mês, sem papelzinho. Ela já nasce pronta, aprende as quantidades e pode ser compartilhada com outra pessoa.</p>
+    <button class="btn-grande btn-adicionar" id="btnMinhaLista" type="button">Minha lista</button>
+    <div class="painel-inicio" id="formMinhaLista" hidden>
+      <label for="nomePessoa">Seu nome</label>
+      <input id="nomePessoa" autocomplete="name" placeholder="Ex.: Maria">
+      <button class="btn-grande btn-adicionar" id="btnCriarLista" type="button">Criar minha lista</button>
+      <p>Pronto: neste celular, toda vez que abrir o site, você cai direto na sua lista. Sem senha e sem código.</p>
+    </div>
+    <button class="btn-grande btn-terminar" id="btnEntrarLista" type="button">Entrar numa lista</button>
+    <div class="painel-inicio" id="explicaEntrar" hidden>
+      <p>Peça o link pra quem já tem a lista: a pessoa toca em <b>Compartilhar esta lista</b> dentro da lista dela e manda o link pra você, por exemplo no WhatsApp.</p>
+      <p>Aí é só tocar no link que você entra na mesma lista, sem digitar nada.</p>
+    </div>
+    <button class="btn-discreto" id="btnListaFamilia" type="button">É a lista da família</button>
+  </section>
+
+  <div class="app">
   <header>
     <h1>Compra do Mês</h1>
+    <div class="nome-lista" id="nomeLista"></div>
     <div class="mes" id="mes"></div>
     <div class="cartao">
       <div class="lado">
@@ -121,6 +166,7 @@
         <div class="barra"><i id="barra"></i></div>
       </div>
     </div>
+    <button class="btn-compartilhar" id="btnCompartilhar" type="button">Compartilhar esta lista</button>
   </header>
 
   <div id="sugestoes"></div>
@@ -135,6 +181,7 @@
 
   <section class="sync" id="sync"></section>
   <section class="historico" id="historico"></section>
+  </div>
 </div>
 
 <div class="rodape"><div class="interno">
@@ -321,6 +368,42 @@ const CompraMes = (() => {
     estado.historico.length === 0 &&
     estado.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco && !i.extra);
 
+  /* Estado salvo ou sincronizado incompleto (versão antiga, gravação
+     cortada) não pode derrubar a página: completa o que falta em vez
+     de deixar a lista sem renderizar e os toques mortos. */
+  function normalizarEstado(estado, agora) {
+    if (!estado || !estado.atual || !Array.isArray(estado.atual.itens) ||
+        !Array.isArray(estado.base)) return estadoInicial(agora);
+    estado.versao = 1;
+    estado.atualizadoEm = estado.atualizadoEm || agora;
+    estado.historico = Array.isArray(estado.historico) ? estado.historico : [];
+    estado.extrasStats = estado.extrasStats && typeof estado.extrasStats === 'object'
+      ? estado.extrasStats : {};
+    estado.sugestoesIgnoradas =
+      estado.sugestoesIgnoradas && typeof estado.sugestoesIgnoradas === 'object'
+        ? estado.sugestoesIgnoradas : {};
+    for (const b of estado.base) {
+      b.marca = b.marca || '';
+      b.sobraSeguida = b.sobraSeguida || 0;
+      b.aumentaSeguida = b.aumentaSeguida || 0;
+      b.ultimosPrecos = Array.isArray(b.ultimosPrecos) ? b.ultimosPrecos : [];
+      if (!SECOES.includes(b.secao)) b.secao = SECOES[0];
+    }
+    estado.atual.mes = estado.atual.mes || chaveMes(new Date(agora));
+    for (const item of estado.atual.itens) {
+      item.id = item.id || novoId('i');
+      item.nome = item.nome || 'Item';
+      item.qtd = item.qtd || '1';
+      item.marca = item.marca || '';
+      item.pego = !!item.pego;
+      item.temCasa = !!item.temCasa;
+      item.preco = typeof item.preco === 'number' ? item.preco : null;
+      item.extra = !!item.extra;
+      if (!SECOES.includes(item.secao)) item.secao = SECOES[0];
+    }
+    return estado;
+  }
+
   // Listas separadas por link: ?sala=xxxx abre outra lista; sem código
   // (ou código inválido), cai na sala padrão da família. Código só com
   // letras, números, hífen e sublinhado — nada de caminho estranho.
@@ -334,11 +417,96 @@ const CompraMes = (() => {
   const chaveLocal = (sala, padrao) =>
     sala === (padrao || 'familia') ? 'compraDoMes.v1' : 'compraDoMes.v1.' + sala;
 
+  /* ===== Entrada fácil: lista própria pelo nome, família direta =====
+     - Link com ?sala=codigo (compartilhamento) abre aquela lista.
+     - Link com ?familia=1 abre a lista da família direto (é o link pro
+       pai na primeira vez; depois de aberto, fica gravado no aparelho).
+     - Link simples num aparelho que já tem lista gravada abre a última
+       lista usada naquele celular (a própria, a da família...).
+     - Aparelho novo, sem nada gravado e sem código: tela de escolha
+       ("Minha lista" / "Entrar numa lista"), sem cair na da família. */
+  const SALA_VALIDA = /^[A-Za-z0-9_-]{1,64}$/;
+  const slugNome = nome =>
+    normalizar(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'lista';
+  // Sala da lista própria: nome + sufixo aleatório difícil de adivinhar.
+  function gerarSala(nome, aleatorio) {
+    const fonte = aleatorio || (() => Math.random().toString(36).slice(2));
+    let sufixo = '';
+    while (sufixo.length < 10)
+      sufixo += String(fonte()).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return slugNome(nome) + '-' + sufixo.slice(0, 10);
+  }
+  function decidirEntrada(opcoes) {
+    const { busca = '', registro = null, temLegadoFamilia = false,
+            salaPadrao = 'familia' } = opcoes || {};
+    let params;
+    try { params = new URLSearchParams(busca || ''); } catch (e) { params = new URLSearchParams(); }
+    const codigo = params.get('sala');
+    if (codigo && SALA_VALIDA.test(codigo))
+      return { tipo: 'lista', sala: codigo, origem: 'codigo' };
+    if (params.get('familia') === '1')
+      return { tipo: 'lista', sala: salaPadrao, origem: 'familia' };
+    const atual = registro && registro.atual;
+    if (atual && SALA_VALIDA.test(atual) && Array.isArray(registro.listas) &&
+        registro.listas.some(l => l && l.sala === atual))
+      return { tipo: 'lista', sala: atual, origem: 'salva' };
+    if (temLegadoFamilia)
+      return { tipo: 'lista', sala: salaPadrao, origem: 'legado' };
+    return { tipo: 'escolha' };
+  }
+  // Registro das listas deste aparelho: { atual, listas: [{sala,nome,tipo,ultimaVez}] }
+  function registrarLista(registro, entrada, agora) {
+    const listas = (registro && Array.isArray(registro.listas) ? registro.listas : [])
+      .filter(l => l && SALA_VALIDA.test(l.sala || '')).map(l => ({ ...l }));
+    const existente = listas.find(l => l.sala === entrada.sala);
+    if (existente) {
+      if (entrada.nome) existente.nome = entrada.nome;
+      if (entrada.tipo) existente.tipo = entrada.tipo;
+      existente.ultimaVez = agora;
+    } else {
+      listas.push({ sala: entrada.sala, nome: entrada.nome || '',
+                    tipo: entrada.tipo || 'compartilhada', ultimaVez: agora });
+    }
+    return { atual: entrada.sala, listas };
+  }
+  // Aparelho de antes do registro existir: reconstrói pelas chaves salvas.
+  function registroDeChaves(chaves, salaPadrao) {
+    const listas = [];
+    for (const chave of chaves || []) {
+      if (chave === 'compraDoMes.v1') {
+        if (!listas.some(l => l.sala === salaPadrao))
+          listas.push({ sala: salaPadrao, nome: 'Lista da família', tipo: 'familia', ultimaVez: 0 });
+      } else if (chave.startsWith('compraDoMes.v1.')) {
+        const sala = chave.slice('compraDoMes.v1.'.length);
+        if (SALA_VALIDA.test(sala) && sala !== salaPadrao &&
+            !listas.some(l => l.sala === sala))
+          listas.push({ sala, nome: '', tipo: 'compartilhada', ultimaVez: 0 });
+      }
+    }
+    const familia = listas.find(l => l.sala === salaPadrao);
+    return { atual: familia ? familia.sala : (listas[0] ? listas[0].sala : null), listas };
+  }
+  // Link de compartilhamento: família vai como ?familia=1 (direto, sem
+  // expor código); lista própria/compartilhada vai com o código da sala.
+  function linkCompartilhar(base, sala, salaPadrao) {
+    const limpa = String(base || '').split(/[?#]/)[0];
+    return limpa + (sala === salaPadrao
+      ? '?familia=1' : '?sala=' + encodeURIComponent(sala));
+  }
+  const textoCompartilhar = (nomeLista, link) =>
+    'Oi! Esta é a ' + (nomeLista || 'minha lista') + ' no Compra do Mês. ' +
+    'Toca no link pra entrar na mesma lista: ' + link;
+  const nomeDaLista = (sala, salaPadrao, nomeSalvo, nomeEstado) =>
+    nomeEstado || nomeSalvo ||
+    (sala === salaPadrao ? 'Lista da família' : 'Lista compartilhada');
+
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            estadoInicial, totalAtual, progresso, faltou, terminarCompra,
-           sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado,
-           resolverSala, chaveLocal };
+           sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado, normalizarEstado,
+           resolverSala, chaveLocal, slugNome, gerarSala, decidirEntrada,
+           registrarLista, registroDeChaves, linkCompartilhar,
+           textoCompartilhar, nomeDaLista };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 </script>
@@ -346,27 +514,85 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 'use strict';
 /* ================= Tela ================= */
 const SALA_PADRAO = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.sala) || 'familia';
-const SALA = CompraMes.resolverSala(location.search, SALA_PADRAO);
-const CHAVE = CompraMes.chaveLocal(SALA, SALA_PADRAO);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let estado;
-try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { estado = null; }
-if (!estado || !estado.atual || !Array.isArray(estado.base)) {
-  estado = CompraMes.estadoInicial(Date.now());
+/* Armazenamento do aparelho com reserva em memória: se o navegador
+   bloquear o localStorage (aba privada, navegador embutido de outro
+   app, permissão negada), a página continua abrindo e respondendo ao
+   toque — só não guarda entre aberturas. Sem isso, um erro aqui matava
+   o script inteiro antes de ligar os botões. */
+const armazenamento = (() => {
+  try {
+    localStorage.setItem('compraDoMes.teste', '1');
+    localStorage.removeItem('compraDoMes.teste');
+    return localStorage;
+  } catch (e) {
+    const memoria = new Map();
+    return {
+      getItem: k => (memoria.has(k) ? memoria.get(k) : null),
+      setItem: (k, v) => memoria.set(k, String(v)),
+      removeItem: k => memoria.delete(k),
+      key: i => [...memoria.keys()][i] || null,
+      get length() { return memoria.size; }
+    };
+  }
+})();
+
+/* Qual lista abrir neste aparelho (ver decidirEntrada na lógica pura). */
+const CHAVE_REGISTRO = 'compraDoMes.listas.v1';
+function guardarRegistro() {
+  try { armazenamento.setItem(CHAVE_REGISTRO, JSON.stringify(registro)); } catch (e) {}
 }
-let aparelhoId = localStorage.getItem('compraDoMes.aparelho');
+let registro = null;
+try { registro = JSON.parse(armazenamento.getItem(CHAVE_REGISTRO)); } catch (e) { registro = null; }
+if (!registro || !Array.isArray(registro.listas)) {
+  const chaves = [];
+  for (let i = 0; i < armazenamento.length; i++) chaves.push(armazenamento.key(i));
+  registro = CompraMes.registroDeChaves(chaves, SALA_PADRAO);
+  if (registro.listas.length) guardarRegistro();
+}
+const ENTRADA = CompraMes.decidirEntrada({
+  busca: location.search, registro,
+  temLegadoFamilia: !!armazenamento.getItem('compraDoMes.v1'),
+  salaPadrao: SALA_PADRAO
+});
+const MODO_ESCOLHA = ENTRADA.tipo === 'escolha';
+const SALA = MODO_ESCOLHA ? null : ENTRADA.sala;
+const CHAVE = SALA ? CompraMes.chaveLocal(SALA, SALA_PADRAO) : null;
+if (MODO_ESCOLHA) {
+  document.body.classList.add('escolha');
+} else {
+  registro = CompraMes.registrarLista(registro, {
+    sala: SALA,
+    nome: SALA === SALA_PADRAO ? 'Lista da família' : '',
+    tipo: SALA === SALA_PADRAO ? 'familia'
+      : (ENTRADA.origem === 'codigo' ? 'compartilhada' : undefined)
+  }, Date.now());
+  guardarRegistro();
+}
+const registroAtual = () =>
+  (registro.listas || []).find(l => l.sala === SALA) || {};
+const nomeAtual = () => CompraMes.nomeDaLista(
+  SALA, SALA_PADRAO, registroAtual().nome, estado && estado.nomeLista);
+
+let estado = null;
+if (!MODO_ESCOLHA) {
+  try { estado = JSON.parse(armazenamento.getItem(CHAVE)); } catch (e) { estado = null; }
+  estado = CompraMes.normalizarEstado(estado, Date.now());
+}
+let aparelhoId = armazenamento.getItem('compraDoMes.aparelho');
 if (!aparelhoId) {
   aparelhoId = CompraMes.novoId('cel');
-  localStorage.setItem('compraDoMes.aparelho', aparelhoId);
+  armazenamento.setItem('compraDoMes.aparelho', aparelhoId);
 }
 
 let timerSync = null;
 function salvar(veioDeFora) {
+  if (MODO_ESCOLHA || !estado) return;
   if (!veioDeFora) estado.atualizadoEm = Date.now();
-  try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
+  try { armazenamento.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
   if (!veioDeFora && window.__syncEnviar) {
     clearTimeout(timerSync);
     timerSync = setTimeout(() => window.__syncEnviar(estado, aparelhoId), 700);
@@ -388,6 +614,8 @@ function ultimoPreco(item) {
 }
 
 function desenhar() {
+  if (MODO_ESCOLHA || !estado) return;
+  $('nomeLista').textContent = nomeAtual();
   $('mes').textContent = CompraMes.nomeMes(estado.atual.mes);
   $('total').textContent = CompraMes.dinheiro(CompraMes.totalAtual(estado));
   const p = CompraMes.progresso(estado);
@@ -568,22 +796,121 @@ $('btnTerminar').onclick = () => {
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () =>
   document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView({ behavior: 'smooth' }));
 
+/* ================= Compartilhar, criar e trocar de lista ================= */
+function abrirSala(sala) {
+  if (sala === SALA) { avisar('Você já está nesta lista.'); return; }
+  location.search = sala === SALA_PADRAO
+    ? '?familia=1' : '?sala=' + encodeURIComponent(sala);
+}
+function criarLista(nomeBruto) {
+  const nome = String(nomeBruto || '').trim().replace(/\s+/g, ' ');
+  if (!nome) { avisar('Escreve seu nome primeiro.'); return; }
+  const aleatorio = () => {
+    if (window.crypto && crypto.getRandomValues) {
+      const a = new Uint32Array(2);
+      crypto.getRandomValues(a);
+      return a[0].toString(36) + a[1].toString(36);
+    }
+    return Math.random().toString(36).slice(2);
+  };
+  const sala = CompraMes.gerarSala(nome, aleatorio);
+  const nomeLista = 'Lista de ' + nome;
+  const novoEstado = CompraMes.estadoInicial(Date.now());
+  novoEstado.nomeLista = nomeLista;
+  try {
+    armazenamento.setItem(CompraMes.chaveLocal(sala, SALA_PADRAO),
+                         JSON.stringify(novoEstado));
+  } catch (e) {}
+  registro = CompraMes.registrarLista(registro,
+    { sala, nome: nomeLista, tipo: 'propria' }, Date.now());
+  guardarRegistro();
+  location.search = '?sala=' + encodeURIComponent(sala);
+}
+$('btnMinhaLista').onclick = () => {
+  $('formMinhaLista').hidden = !$('formMinhaLista').hidden;
+  $('explicaEntrar').hidden = true;
+  if (!$('formMinhaLista').hidden) $('nomePessoa').focus();
+};
+$('btnCriarLista').onclick = () => criarLista($('nomePessoa').value);
+$('nomePessoa').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') criarLista($('nomePessoa').value);
+});
+$('btnEntrarLista').onclick = () => {
+  $('explicaEntrar').hidden = !$('explicaEntrar').hidden;
+  $('formMinhaLista').hidden = true;
+};
+$('btnListaFamilia').onclick = () => { location.search = '?familia=1'; };
+
+$('btnCompartilhar').onclick = () => {
+  const link = CompraMes.linkCompartilhar(
+    location.origin + location.pathname, SALA, SALA_PADRAO);
+  const texto = CompraMes.textoCompartilhar(nomeAtual(), link);
+  abrirModal('<h3>Compartilhar esta lista</h3>' +
+    '<p style="font-size:20px">Manda este link pra outra pessoa. Quem tocar nele ' +
+    'entra na mesma lista, sem digitar nada — e o que um marca, aparece no outro celular.</p>' +
+    '<label>Link da lista</label>' +
+    '<input id="cLink" readonly value="' + esc(link) + '">' +
+    '<div class="acoes"><button class="btn-nao" id="cCopiar">Copiar link</button>' +
+    '<button class="btn-sim" id="cWhats">Enviar pelo WhatsApp</button></div>' +
+    (navigator.share
+      ? '<div class="acoes"><button class="btn-nao" id="cOutros">Compartilhar de outro jeito</button></div>'
+      : '') +
+    '<div class="acoes"><button class="btn-nao" id="cVoltar">Voltar</button></div>');
+  $('cVoltar').onclick = fecharModal;
+  $('cWhats').onclick = () =>
+    window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+  $('cCopiar').onclick = () => {
+    const feito = () => avisar('Link copiado. Agora é só colar e mandar.');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(feito, () => {
+        $('cLink').select(); avisar('Segura o link pra copiar.');
+      });
+    } else { $('cLink').select(); avisar('Segura o link pra copiar.'); }
+  };
+  if ($('cOutros')) $('cOutros').onclick = () =>
+    navigator.share({ title: 'Compra do Mês', text: texto, url: link }).catch(() => {});
+};
+
+function abrirCriarOutra() {
+  abrirModal('<h3>Criar outra lista</h3>' +
+    '<p style="font-size:20px">Uma lista nova, separada desta. As outras listas ' +
+    'deste celular continuam guardadas.</p>' +
+    '<label>Seu nome</label><input id="nNome" autocomplete="name" placeholder="Ex.: Maria">' +
+    '<div class="acoes"><button class="btn-nao" id="nVoltar">Voltar</button>' +
+    '<button class="btn-sim" id="nCriar">Criar lista</button></div>');
+  $('nVoltar').onclick = fecharModal;
+  $('nCriar').onclick = () => criarLista($('nNome').value);
+  $('nNome').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') criarLista($('nNome').value);
+  });
+  $('nNome').focus();
+}
+
 /* ================= Sincronia (Firebase, opcional) ================= */
 function desenharSync() {
   const ligado = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
-  $('sync').innerHTML = '<h3>Dois celulares na mesma lista</h3>' + (ligado
-    ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular.' +
-      (SALA !== SALA_PADRAO ? ' Esta é uma lista separada, aberta pelo link com código.' : '') + '</p>'
-    : '<p>Sincronia <b>desligada</b> por enquanto — a lista funciona normal neste aparelho. ' +
-      'Pra ligar os dois celulares, o Mateus cria uma vez o projeto gratuito do Firebase:</p>' +
-      '<ol><li>Entrar em <b>console.firebase.google.com</b> com a conta Google.</li>' +
-      '<li>Criar projeto chamado <b>compra-do-mes</b> (pode desligar o Analytics).</li>' +
-      '<li>No menu, abrir <b>Realtime Database</b> e criar o banco no modo de teste.</li>' +
-      '<li>Em <b>Configurações do projeto</b>, adicionar um app da Web e copiar as chaves.</li>' +
-      '<li>Mandar as chaves pro Muse colar no site. Pronto — liga sozinho nos dois celulares, sem senha.</li></ol>');
+  const listas = [...(registro.listas || [])]
+    .sort((a, b) => (b.ultimaVez || 0) - (a.ultimaVez || 0));
+  $('sync').innerHTML = '<h3>Compartilhar e trocar de lista</h3>' + (ligado
+    ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular. ' +
+      'Pra outra pessoa entrar nesta lista, toca em <b>Compartilhar esta lista</b> lá em cima.</p>'
+    : '<p>Sincronia <b>desligada</b> por enquanto — a lista funciona normal neste aparelho.</p>') +
+    '<div class="listas-celular"><p class="rotulo-listas">Listas neste celular</p>' +
+    listas.map(l => {
+      const nome = CompraMes.nomeDaLista(l.sala, SALA_PADRAO, l.nome,
+        l.sala === SALA && estado ? estado.nomeLista : '');
+      return '<button type="button" data-trocar="' + esc(l.sala) + '"' +
+        (l.sala === SALA ? ' disabled' : '') + '>' + esc(nome) +
+        (l.sala === SALA ? ' — aberta agora' : '') + '</button>';
+    }).join('') + '</div>' +
+    '<button class="btn-trocar" id="btnCriarOutra" type="button">Criar outra lista</button>';
+  document.querySelectorAll('[data-trocar]').forEach(b =>
+    b.onclick = () => abrirSala(b.dataset.trocar));
+  $('btnCriarOutra').onclick = abrirCriarOutra;
 }
 
 (function ligarSync() {
+  if (MODO_ESCOLHA) return;
   const cfg = window.FIREBASE_CONFIG;
   if (!cfg || !cfg.apiKey || !cfg.databaseURL) return;
   const sala = SALA;
@@ -591,10 +918,13 @@ function desenharSync() {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro;
     document.head.appendChild(s);
   });
-  Promise.all([
-    carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'),
-    carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js')
-  ]).then(() => {
+  // Em sequência, não em paralelo: o database-compat depende do
+  // app-compat já carregado; fora de ordem ele quebra e a sincronia
+  // morre em silêncio.
+  carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js')
+  .then(() => carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js'))
+  .then(() => {
+    if (typeof firebase === 'undefined' || !firebase.database) return;
     firebase.initializeApp(cfg);
     const ref = firebase.database().ref('salas/' + sala);
     let primeiro = true;
@@ -611,7 +941,12 @@ function desenharSync() {
       const adotar = CompraMes.estadoIntocado(estado) ||
         (remoto.atualizadoEm || 0) > (estado.atualizadoEm || 0);
       if (adotar && remoto.estado.atual && Array.isArray(remoto.estado.base)) {
-        estado = remoto.estado;
+        estado = CompraMes.normalizarEstado(remoto.estado, Date.now());
+        if (estado.nomeLista) {
+          registro = CompraMes.registrarLista(registro,
+            { sala: SALA, nome: estado.nomeLista }, Date.now());
+          guardarRegistro();
+        }
         salvar(true); desenhar();
         avisar('Lista atualizada pelo outro celular.');
       }
@@ -619,8 +954,7 @@ function desenharSync() {
   }).catch(() => { /* sem internet ou CDN fora: segue só no aparelho */ });
 })();
 
-salvar(true);
-desenhar();
+if (!MODO_ESCOLHA) { salvar(true); desenhar(); }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

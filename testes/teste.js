@@ -1,0 +1,184 @@
+// Testes da lógica do Compra do Mês — node testes/teste.js
+const fs = require('fs');
+const assert = require('assert');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const script = html.match(/<script>\n'use strict';\n\/\* =+ Lógica pura[\s\S]*?<\/script>/)[0]
+  .replace(/^<script>|<\/script>$/g, '');
+const modulo = { exports: {} };
+new Function('module', 'exports', script)(modulo, modulo.exports);
+const C = modulo.exports;
+let n = 0; const ok = (cond, msg) => { assert(cond, msg); n++; };
+
+// Base: 53 itens, 25/16/12, sem Lohana
+ok(C.BASE_INICIAL.length === 53, 'base tem 53 itens');
+for (const [secao, qtd] of [['Estocáveis',25],['Geladeira',16],['Hortifruti',12]])
+  ok(C.BASE_INICIAL.filter(i => i.secao === secao).length === qtd, secao + ' = ' + qtd);
+ok(!C.BASE_INICIAL.some(i => /micelar|oxigenada|paix/i.test(i.nome)), 'parte Lohana fora');
+ok(new Set(C.BASE_INICIAL.map(i => i.nome)).size === 53, 'sem nome duplicado');
+
+// Dinheiro e preço
+ok(C.dinheiro(0) === 'R$ 0,00' && C.dinheiro(1234.5) === 'R$ 1.234,50', 'formata dinheiro');
+ok(C.lerPreco('18,90') === 18.9 && C.lerPreco('R$ 1.234,56') === 1234.56, 'lê preço BR');
+ok(C.lerPreco('') === null && C.lerPreco('abc') === null && C.lerPreco('-5') === null, 'preço inválido vira null');
+ok(C.numeroQtd('10kg') === 10 && C.numeroQtd('a gosto') === null && C.restoQtd('2 cartelas') === 'cartelas', 'quantidade');
+ok(C.mesSeguinte('2026-12') === '2027-01' && C.nomeMes('2027-01') === 'janeiro de 2027', 'virada de ano');
+
+// Fluxo de um mês
+let e = C.estadoInicial(new Date(2026, 11, 28).getTime());
+ok(e.atual.mes === '2026-12' && e.atual.itens.length === 53, 'lista nasce pronta');
+ok(C.estadoIntocado(e), 'estado novo é intocado');
+const cafe = e.atual.itens.find(i => i.nome === 'Café');
+const arroz = e.atual.itens.find(i => i.nome === 'Arroz');
+const oleo = e.atual.itens.find(i => i.nome === 'Óleo');
+cafe.pego = true; cafe.preco = 18.9; cafe.marca = 'Pilão';
+arroz.pego = true; arroz.preco = 32.5;
+oleo.temCasa = true;
+e.atual.itens.push({ id: C.novoId('i'), baseId: null, nome: 'Leite', secao: 'Geladeira',
+  qtd: '2', marca: '', pego: true, temCasa: false, preco: 11, extra: true });
+ok(Math.abs(C.totalAtual(e) - 62.4) < 0.001, 'total soma só pegos com preço');
+let p = C.progresso(e);
+ok(p.pegos === 3 && p.total === 53, 'progresso exclui já-tem-em-casa'); // 54 itens - 1 temCasa
+ok(C.faltou(e).includes('Feijão') && !C.faltou(e).includes('Óleo'), 'faltou certo');
+ok(!C.estadoIntocado(e), 'estado mexido não é intocado');
+
+let reg = C.terminarCompra(e, Date.now());
+ok(reg.mes === '2026-12' && Math.abs(reg.total - 62.4) < 0.001, 'registro do mês');
+ok(e.atual.mes === '2027-01' && e.atual.itens.length === 53, 'mês novo nasce com a base');
+ok(e.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco), 'mês novo limpo');
+ok(e.atual.itens.find(i => i.nome === 'Café').marca === 'Pilão', 'marca aprendida volta');
+const baseCafe = e.base.find(b => b.nome === 'Café');
+ok(baseCafe.ultimosPrecos.length === 1 && baseCafe.ultimosPrecos[0].preco === 18.9, 'histórico de preço');
+ok(e.base.find(b => b.nome === 'Óleo').sobraSeguida === 1, 'sobra contada');
+ok(e.extrasStats['leite'].vezes === 1, 'extra contado');
+ok(C.sugestoes(e).length === 0, 'sem sugestão com 1 mês só');
+
+// Segundo mês: óleo sobra de novo, leite extra de novo, iogurte aumentado
+e.atual.itens.find(i => i.nome === 'Óleo').temCasa = true;
+e.atual.itens.find(i => i.nome === 'Café').pego = true;
+e.atual.itens.find(i => i.nome === 'Café').preco = 21.5;
+const iog = e.atual.itens.find(i => i.nome === 'Iogurte');
+iog.qtd = '14'; iog.pego = true;
+e.atual.itens.push({ id: C.novoId('i'), baseId: null, nome: 'Leite', secao: 'Geladeira',
+  qtd: '2', marca: 'Italac', pego: true, temCasa: false, preco: 12, extra: true });
+C.terminarCompra(e, Date.now());
+let sugs = C.sugestoes(e);
+ok(sugs.some(s => s.tipo === 'diminuir' && /Óleo/.test(s.texto) && s.novaQtd === '3'), 'sugere diminuir óleo 4→3');
+ok(sugs.some(s => s.tipo === 'extra' && /Leite/.test(s.texto)), 'sugere leite na base');
+ok(!sugs.some(s => s.tipo === 'aumentar'), 'aumentar só com 2 meses seguidos');
+ok(baseCafe.ultimosPrecos.length === 2, 'histórico acumula');
+
+// Aceitar sugestões
+C.aceitarSugestao(e, sugs.find(s => s.tipo === 'diminuir'));
+ok(e.base.find(b => b.nome === 'Óleo').qtd === '3', 'óleo virou 3 na base');
+ok(e.atual.itens.find(i => i.nome === 'Óleo').qtd === '3', 'óleo virou 3 na lista atual');
+C.aceitarSugestao(e, sugs.find(s => s.tipo === 'extra'));
+ok(e.base.length === 54 && e.base.some(b => b.nome === 'Leite' && b.marca === 'Italac'), 'leite entrou na base com marca');
+ok(e.atual.itens.some(i => i.nome === 'Leite' && !i.extra), 'leite entrou na lista atual');
+ok(C.sugestoes(e).length === 0, 'sugestões resolvidas somem');
+
+// Ignorar sugestão
+e.base.find(b => b.nome === 'Arroz').sobraSeguida = 2;
+sugs = C.sugestoes(e);
+ok(sugs.length === 1 && sugs[0].novaQtd === '8 kg', 'arroz 10kg sugere 8 kg');
+C.ignorarSugestao(e, sugs[0]);
+ok(C.sugestoes(e).length === 0 && e.base.find(b => b.nome === 'Arroz').qtd === '10kg', 'ignorar não muda nada');
+
+// Aumentar 2 meses seguidos
+for (let vez = 0; vez < 2; vez++) {
+  const it = e.atual.itens.find(i => i.nome === 'Iogurte');
+  it.qtd = '14'; it.pego = true;
+  C.terminarCompra(e, Date.now());
+}
+sugs = C.sugestoes(e);
+ok(sugs.some(s => s.tipo === 'aumentar' && s.novaQtd === '14'), 'sugere iogurte 10→14');
+C.aceitarSugestao(e, sugs.find(s => s.tipo === 'aumentar'));
+ok(e.base.find(b => b.nome === 'Iogurte').qtd === '14', 'iogurte virou 14 na base');
+ok(e.historico.length === 4, 'histórico com 4 meses');
+
+// Listas separadas por link (?sala=xxxx), família é o padrão
+ok(C.resolverSala('', 'familia-correa-7k2p9') === 'familia-correa-7k2p9', 'sem código abre a da família');
+ok(C.resolverSala('?sala=outra-lista-9x', 'familia-correa-7k2p9') === 'outra-lista-9x', 'com código abre a outra lista');
+ok(C.resolverSala('?sala=', 'padrao') === 'padrao', 'código vazio cai no padrão');
+ok(C.resolverSala('?sala=../familia', 'padrao') === 'padrao', 'código com caminho é recusado');
+ok(C.resolverSala('?sala=a/b', 'padrao') === 'padrao', 'código com barra é recusado');
+ok(C.resolverSala('?outro=1', 'padrao') === 'padrao', 'sem parâmetro sala cai no padrão');
+ok(C.chaveLocal('familia-correa-7k2p9', 'familia-correa-7k2p9') === 'compraDoMes.v1', 'família mantém a chave local antiga');
+ok(C.chaveLocal('outra-lista-9x', 'familia-correa-7k2p9') === 'compraDoMes.v1.outra-lista-9x', 'outra lista tem chave local própria');
+// Marcar numa lista não aparece na outra (estados e chaves separados)
+const listaFamilia = C.estadoInicial(Date.now());
+const listaOutra = C.estadoInicial(Date.now());
+listaFamilia.atual.itens[0].pego = true;
+ok(listaOutra.atual.itens.every(i => !i.pego), 'marcação da família não vaza pra outra lista');
+const aparelho = {};
+aparelho[C.chaveLocal('familia-correa-7k2p9', 'familia-correa-7k2p9')] = JSON.stringify(listaFamilia);
+aparelho[C.chaveLocal('outra-lista-9x', 'familia-correa-7k2p9')] = JSON.stringify(listaOutra);
+ok(JSON.parse(aparelho['compraDoMes.v1']).atual.itens[0].pego === true &&
+   JSON.parse(aparelho['compraDoMes.v1.outra-lista-9x']).atual.itens[0].pego === false,
+   'mesmo celular guarda as duas listas sem misturar');
+
+// ===== Entrada fácil: lista própria pelo nome, família direta =====
+const FAMILIA = 'familia-correa-7k2p9';
+// Criar lista pelo nome gera sala difícil de adivinhar
+ok(C.gerarSala('Maria Clara', () => 'x7k2p9q4abzz') === 'maria-clara-x7k2p9q4ab', 'sala própria = nome + sufixo');
+ok(C.gerarSala('João', () => 'abc123def456') === 'joao-abc123def4', 'sala própria sem acento');
+ok(C.gerarSala('', () => 'abc123def456') === 'lista-abc123def4', 'nome vazio vira lista');
+ok(C.gerarSala('Maria', () => 'ab') .length >= 16, 'sufixo completa até 10 caracteres');
+// Aparelho novo, link simples, sem nada salvo: tela de escolha
+ok(C.decidirEntrada({ busca: '', registro: null, salaPadrao: FAMILIA }).tipo === 'escolha',
+   'aparelho novo sem código vê a tela de escolha');
+ok(C.decidirEntrada({ busca: '?sala=../x', registro: null, salaPadrao: FAMILIA }).tipo === 'escolha',
+   'código inválido em aparelho novo não cai na família');
+// Pai: link da família entra direto; depois o link simples também
+let entrada = C.decidirEntrada({ busca: '?familia=1', registro: null, salaPadrao: FAMILIA });
+ok(entrada.tipo === 'lista' && entrada.sala === FAMILIA, 'link ?familia=1 entra direto na família');
+let regPai = C.registrarLista(null, { sala: FAMILIA, nome: 'Lista da família', tipo: 'familia' }, 1000);
+entrada = C.decidirEntrada({ busca: '', registro: regPai, salaPadrao: FAMILIA });
+ok(entrada.tipo === 'lista' && entrada.sala === FAMILIA, 'pai reabrindo pelo link simples cai na família');
+// Quem já usava antes (estado antigo da família) não vê tela de escolha
+entrada = C.decidirEntrada({ busca: '', registro: null, temLegadoFamilia: true, salaPadrao: FAMILIA });
+ok(entrada.tipo === 'lista' && entrada.sala === FAMILIA, 'aparelho antigo cai direto na família');
+// Pessoa nova cria a própria e reabrir cai nela, sem código
+const salaMaria = C.gerarSala('Maria', () => 'x7k2p9q4abzz');
+let regMaria = C.registrarLista(null, { sala: salaMaria, nome: 'Lista de Maria', tipo: 'propria' }, 2000);
+entrada = C.decidirEntrada({ busca: '', registro: regMaria, salaPadrao: FAMILIA });
+ok(entrada.tipo === 'lista' && entrada.sala === salaMaria, 'reabrir o site cai na lista própria');
+// Entrar pelo link compartilhado vence a lista salva e fica registrado
+entrada = C.decidirEntrada({ busca: '?sala=' + salaMaria, registro: regPai, salaPadrao: FAMILIA });
+ok(entrada.sala === salaMaria && entrada.origem === 'codigo', 'link compartilhado entra na lista certa');
+let regMateus = C.registrarLista(regPai, { sala: salaMaria, nome: '', tipo: 'compartilhada' }, 3000);
+ok(regMateus.atual === salaMaria && regMateus.listas.length === 2, 'Mateus fica com família + lista da Maria');
+// Trocar de lista sem perder nada: volta pra família e as duas continuam lá
+regMateus = C.registrarLista(regMateus, { sala: FAMILIA, nome: 'Lista da família', tipo: 'familia' }, 4000);
+ok(regMateus.atual === FAMILIA && regMateus.listas.length === 2, 'trocar de volta mantém as duas listas');
+ok(regMateus.listas.find(l => l.sala === salaMaria).tipo === 'compartilhada', 'tipo da outra lista preservado');
+regMateus = C.registrarLista(regMateus, { sala: salaMaria, nome: 'Lista de Maria' }, 5000);
+ok(regMateus.listas.find(l => l.sala === salaMaria).nome === 'Lista de Maria', 'nome aprendido pelo estado compartilhado');
+regMateus = C.registrarLista(regMateus, { sala: salaMaria, nome: '' }, 6000);
+ok(regMateus.listas.find(l => l.sala === salaMaria).nome === 'Lista de Maria', 'reabrir sem nome não apaga o nome');
+// Registro reconstruído de aparelho antigo
+const regAntigo = C.registroDeChaves(['compraDoMes.v1', 'compraDoMes.v1.outra-9x', 'outra-coisa'], FAMILIA);
+ok(regAntigo.atual === FAMILIA && regAntigo.listas.length === 2, 'registro antigo reconstruído das chaves');
+ok(C.registroDeChaves([], FAMILIA).atual === null, 'aparelho novo sem registro');
+// Link de compartilhamento
+const baseSite = 'https://m4t3u21.github.io/Lista-de-Compras/';
+ok(C.linkCompartilhar(baseSite, FAMILIA, FAMILIA) === baseSite + '?familia=1', 'compartilhar família gera link direto');
+ok(C.linkCompartilhar(baseSite, salaMaria, FAMILIA) === baseSite + '?sala=' + salaMaria, 'compartilhar própria gera link com código');
+ok(C.linkCompartilhar(baseSite + '?sala=velha', salaMaria, FAMILIA) === baseSite + '?sala=' + salaMaria, 'link novo troca o código velho');
+ok(C.textoCompartilhar('Lista de Maria', baseSite + '?sala=' + salaMaria).includes(baseSite + '?sala=' + salaMaria),
+   'texto de compartilhar leva o link');
+ok(C.nomeDaLista(FAMILIA, FAMILIA, '', '') === 'Lista da família', 'nome padrão da família');
+ok(C.nomeDaLista(salaMaria, FAMILIA, '', '') === 'Lista compartilhada', 'nome padrão de compartilhada');
+ok(C.nomeDaLista(salaMaria, FAMILIA, 'Lista de Maria', '') === 'Lista de Maria', 'nome salvo aparece');
+
+// Estado incompleto não derruba a página
+const quebrado = C.normalizarEstado({
+  atual: { mes: '2026-12', itens: [{ nome: 'Arroz', baseId: 'b0', secao: 'Estocáveis', qtd: '10kg' }] },
+  base: [{ id: 'b0', nome: 'Arroz', qtd: '10kg', secao: 'Estocáveis' }]
+}, Date.now());
+ok(quebrado.extrasStats && quebrado.historico.length === 0, 'estado incompleto ganha campos que faltam');
+ok(quebrado.base[0].ultimosPrecos.length === 0, 'base incompleta ganha histórico vazio');
+ok(C.sugestoes(quebrado).length === 0 && C.progresso(quebrado).total === 1, 'estado incompleto funciona');
+ok(C.normalizarEstado(null, Date.now()).atual.itens.length === 53, 'estado nulo vira lista nova');
+ok(C.normalizarEstado({ lixo: true }, Date.now()).atual.itens.length === 53, 'estado inválido vira lista nova');
+
+console.log('OK — ' + n + ' verificações passaram');

@@ -3,7 +3,25 @@
 Lista de compras mensal da família, sem papelzinho. Site simples, letra e botões
 grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
 
-**Abrir:** https://m4t3u21.github.io/lista-de-compras/
+**Abrir:** https://m4t3u21.github.io/Lista-de-Compras/
+
+## Quem abre o quê
+
+- **Pai (lista da família):** mandar o link
+  `https://m4t3u21.github.io/Lista-de-Compras/?familia=1` na primeira vez.
+  Ele cai direto na lista da família, sem tela de escolha e sem digitar
+  nada; depois disso, o link simples também abre direto nela naquele
+  celular. Quem já usava antes continua caindo direto.
+- **Pessoa nova:** abre o link simples num aparelho sem lista salva e vê
+  **"Minha lista"** (digita só o nome, a lista é criada e fica salva
+  naquele celular — reabrir cai direto nela) ou **"Entrar numa lista"**
+  (pede o link de compartilhamento pra quem já tem a lista).
+- **Compartilhar:** botão **"Compartilhar esta lista"** dentro da lista
+  manda o link pronto (WhatsApp ou copiar). Quem toca entra na mesma
+  lista, sem digitar código.
+- **Trocar de lista:** no fim da página, em "Compartilhar e trocar de
+  lista", aparecem as listas salvas naquele celular e o botão de criar
+  outra. Trocar não apaga nada.
 
 ## Como funciona
 
@@ -67,3 +85,5 @@ lista de compras da família.
 - `sw.js`, `manifest.webmanifest`, `icon.svg` — abrir offline e atalho na tela inicial.
 - `lista-base.md` — lista original enviada pelo Mateus em 28/12/2026.
 - `testes/teste.js` — testes da lógica (`node testes/teste.js`).
+- `testes/teste-pagina.js` — página abre sem erro e os toques respondem
+  (precisa de jsdom: `NODE_PATH=... node testes/teste-pagina.js`).
