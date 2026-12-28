@@ -19,7 +19,9 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   **"Entrar numa lista"** (digita o nome e a senha que a pessoa passou).
   De qualquer celular, nome+senha certos abrem a mesma lista salva.
   Cada lista é isolada: ninguém vê a lista de outra pessoa sem saber
-  nome e senha, e a tela inicial não lista listas de ninguém. Se já
+  nome e senha, e a tela inicial não lista listas de ninguém nem mostra
+  opção nenhuma da lista da família — nela só se entra pelo link direto
+  que o Mateus manda pro pai ou por nome+senha. Se já
   existir lista com o mesmo nome e senha, o site avisa e oferece entrar
   nela. Senha esquecida não tem recuperação, e a orientação na tela é
   não usar senha de banco: 4 números são só 10 mil combinações, a
@@ -30,9 +32,10 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   No celular do pai, nada muda: link direto, sem digitar nada.
 - **Compartilhar:** botão **"Compartilhar esta lista"** dentro da lista
   monta a mensagem pronta (WhatsApp ou copiar) com o link do site, o
-  nome da lista e a senha. Quem recebe entra na mesma lista. Link
-  antigo com código (`?sala=`) continua funcionando pras listas já
-  criadas.
+  nome da lista e a senha. Quem recebe entra na mesma lista. O link
+  antigo com código (`?sala=`, entra sem senha) só aparece no
+  compartilhar de lista antiga que ainda não tem senha — na da família
+  ele nunca aparece, lá compartilhar é só nome+senha.
 - **Trocar de lista:** no fim da página, em "Compartilhar e trocar de
   lista", aparecem as listas salvas naquele celular e o botão de criar
   outra. Trocar não apaga nada.

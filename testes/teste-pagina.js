@@ -78,8 +78,9 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(doc.getElementById('fundoModal').classList.contains('aberto'), '"Adicionar item" abre');
   clicar(doc.getElementById('aCancelar'));
   clicar(doc.getElementById('btnCompartilhar'));
-  ok(doc.getElementById('cLink').value === BASE + '?familia=1',
-     'compartilhar família gera link direto');
+  ok(!doc.getElementById('cLink') &&
+     !/\?familia=1/.test(doc.getElementById('modal').textContent),
+     'compartilhar família não mostra link direto sem senha');
   clicar(doc.getElementById('cVoltar'));
   clicar(doc.getElementById('btnTerminar'));
   ok(/Resumo da compra/.test(doc.getElementById('modal').textContent),
@@ -250,6 +251,12 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   const inicio = abrir(BASE);
   ok(!/Maria|Joao|família-correa/.test(inicio.doc.getElementById('inicio').textContent),
      'tela inicial não lista listas de outras pessoas');
+  ok(!inicio.doc.getElementById('btnListaFamilia') &&
+     !/fam[ií]lia/i.test(inicio.doc.getElementById('inicio').textContent),
+     'tela inicial de aparelho novo não mostra opção da família');
+  ok(inicio.doc.body.classList.contains('escolha') &&
+     inicio.doc.querySelectorAll('li.item').length === 0,
+     'aparelho novo não entra na família sem nome+senha ou link direto');
   ok(a.erros.length === 0 && b.erros.length === 0 && inicio.erros.length === 0,
      'isolamento: sem erro');
 }
@@ -331,6 +338,20 @@ const tick = () => new Promise(r => setTimeout(r, 30));
      'nome+senha: sem erro');
 }
 
+/* Criar com nome reservado: recusa genérica, sem revelar lista nenhuma */
+{
+  const { doc, erros, clicar } = abrir(BASE, { banco: new Map() });
+  clicar(doc.getElementById('btnMinhaLista'));
+  doc.getElementById('nomePessoa').value = 'Família';
+  doc.getElementById('senhaPessoa').value = '1234';
+  clicar(doc.getElementById('btnCriarLista'));
+  await tick();
+  ok(/não pode ser usado/.test(doc.getElementById('msgCriar').textContent) &&
+     !/fam[ií]lia/i.test(doc.getElementById('msgCriar').textContent),
+     'nome reservado recusado sem revelar a lista da família');
+  ok(erros.length === 0, 'nome reservado: sem erro');
+}
+
 /* Família: pai direto sem senha; outro celular pede nome+senha */
 {
   const { doc, erros, clicar } = abrir(BASE + '?familia=1');
@@ -339,6 +360,9 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   clicar(doc.getElementById('btnCompartilhar'));
   ok(!!doc.getElementById('cSenha'),
      'compartilhar família sem senha guardada pede a senha pra mensagem');
+  ok(!doc.getElementById('cLink') &&
+     !/\?familia=1/.test(doc.getElementById('modal').textContent),
+     'compartilhar família não oferece acesso sem senha');
   doc.getElementById('cSenha').value = '0000';
   clicar(doc.getElementById('cGerar'));
   ok(/não conferem/.test(doc.getElementById('cMsg').textContent),
@@ -371,8 +395,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
      texto.includes('Senha: 1234') && /mesma lista/.test(texto),
      'compartilhar gera mensagem com link, nome e senha');
   ok(!!doc.getElementById('cWhats'), 'compartilhar tem botão de WhatsApp');
-  ok(doc.getElementById('cLink').value === BASE + '?sala=' + sala,
-     'link antigo continua disponível');
+  ok(!doc.getElementById('cLink'),
+     'lista com senha não mostra link antigo sem senha no compartilhar');
   ok(!!doc.getElementById('btnEntrarOutra'),
      'trocar de lista oferece entrar em outra por nome+senha');
   clicar(doc.getElementById('btnEntrarOutra'));

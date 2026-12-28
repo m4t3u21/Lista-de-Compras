@@ -173,7 +173,6 @@
       <p class="msg-form" id="msgEntrar" role="alert"></p>
       <p>Digita o nome e a senha que a pessoa te passou. Quem não sabe os dois, não entra e não vê a lista.</p>
     </div>
-    <button class="btn-discreto" id="btnListaFamilia" type="button">É a lista da família</button>
   </section>
 
   <div class="app">
@@ -1124,8 +1123,7 @@ async function criarLista(nomeBruto, senha, opcoes) {
   const erro = validarAcesso(nome, senha);
   if (erro) { mostrarMsg(msg, erro); return; }
   if (CompraMes.ehNomeFamilia(nome)) {
-    mostrarMsg(msg, 'Esse nome é da lista da família. ' +
-      'Usa "Entrar numa lista" com a senha da família.');
+    mostrarMsg(msg, 'Esse nome não pode ser usado. Escolhe outro nome.');
     return;
   }
   if (!temSync) { mostrarMsg(msg, MSG_SEM_INTERNET); return; }
@@ -1222,7 +1220,6 @@ for (const [campo, acao] of [['senhaPessoa', 'btnCriarLista'],
     ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 4);
   });
 }
-$('btnListaFamilia').onclick = () => { location.search = '?familia=1'; };
 
 /* Compartilhar: com nome+senha, a mensagem leva o link do site, o nome
    e a senha — quem recebe entra na mesma lista. Lista antiga (link com
@@ -1237,7 +1234,12 @@ function abrirCompartilhar() {
   const linkSite = location.origin + location.pathname;
   const nomeAcesso = nomeAcessoAtual();
   const senhaConhecida = registroAtual().senha || '';
+  const ehFamilia = SALA === SALA_PADRAO;
   const linkAntigo = CompraMes.linkCompartilhar(linkSite, SALA, SALA_PADRAO);
+  // Link antigo entra sem senha: só aparece em lista antiga que ainda
+  // não tem senha. Na da família nunca — lá é nome+senha, ou o link
+  // direto que o Mateus manda pro pai fora do site.
+  const mostrarLinkAntigo = !ehFamilia && !senhaConhecida;
   abrirModal('<h3>Compartilhar esta lista</h3>' +
     '<div id="cMensagem"></div>' +
     (senhaConhecida ? '' :
@@ -1249,12 +1251,14 @@ function abrirCompartilhar() {
       'autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">' +
       '<p class="msg-form" id="cMsg" role="alert"></p>' +
       '<div class="acoes"><button class="btn-sim" id="cGerar">Mostrar a mensagem</button></div>') +
-    '<label>Link antigo desta lista</label>' +
-    '<input id="cLink" readonly value="' + esc(linkAntigo) + '">' +
-    '<p style="font-size:18px;color:var(--cinza)">Quem tocar nesse link também ' +
-    'entra na mesma lista, sem digitar nada. Manda só pra quem vai comprar junto.</p>' +
-    '<div class="acoes"><button class="btn-nao" id="cCopiarLink">Copiar link</button>' +
-    '<button class="btn-nao" id="cVoltar">Voltar</button></div>');
+    (mostrarLinkAntigo
+      ? '<div id="cLinkAntigo"><label>Link antigo desta lista</label>' +
+        '<input id="cLink" readonly value="' + esc(linkAntigo) + '">' +
+        '<p style="font-size:18px;color:var(--cinza)">Quem tocar nesse link também ' +
+        'entra na mesma lista, sem digitar nada. Manda só pra quem vai comprar junto.</p>' +
+        '<div class="acoes"><button class="btn-nao" id="cCopiarLink">Copiar link</button></div></div>'
+      : '') +
+    '<div class="acoes"><button class="btn-nao" id="cVoltar">Voltar</button></div>');
   $('cVoltar').onclick = fecharModal;
   const copiar = (texto, campo) => {
     const feito = () => avisar('Copiado. Agora é só colar e mandar.');
@@ -1268,7 +1272,7 @@ function abrirCompartilhar() {
       avisar('Segura o texto pra copiar.');
     }
   };
-  $('cCopiarLink').onclick = () => copiar(linkAntigo, $('cLink'));
+  if ($('cCopiarLink')) $('cCopiarLink').onclick = () => copiar(linkAntigo, $('cLink'));
   const mostrarMensagem = (nome, senha) => {
     const texto = CompraMes.textoCompartilharSenha(nome, senha, linkSite);
     $('cMensagem').innerHTML =
@@ -1299,13 +1303,16 @@ function abrirCompartilhar() {
       const senha = $('cSenha').value;
       if (CompraMes.salaDeAcesso(nome, senha, SALA_PADRAO) !== SALA) {
         mostrarMsg($('cMsg'),
-          'Nome ou senha não conferem com esta lista. ' +
-          'Se ela foi criada pelo link antigo, compartilha pelo link aqui embaixo.');
+          'Nome ou senha não conferem com esta lista.' +
+          (mostrarLinkAntigo
+            ? ' Se ela foi criada pelo link antigo, compartilha pelo link aqui embaixo.'
+            : ''));
         return;
       }
       registro = CompraMes.registrarLista(registro,
         { sala: SALA, nomeAcesso: nome, senha }, Date.now());
       guardarRegistro();
+      if ($('cLinkAntigo')) $('cLinkAntigo').remove();
       mostrarMensagem(nome, senha);
     };
   }
