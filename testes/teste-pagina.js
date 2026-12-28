@@ -447,66 +447,30 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(erros.length === 0, 'mercado: sem erro');
 }
 
-/* Foto do item: busca foto real online, ilustração de reserva,
-   foto anexada tem prioridade e offline não quebra */
+/* Sem opção Foto na lista (pedido do Mateus com print do celular):
+   botão some, botões ficam numa fileira própria e foto já anexada
+   continua guardada nos dados, só sem acesso pela lista. */
 {
   const { doc, erros, clicar } = abrir(BASE + '?familia=1');
-  const liCafe = [...doc.querySelectorAll('li.item')]
-    .find(el => /Café/.test(el.querySelector('.nome').textContent));
-  clicar(liCafe.querySelector('button[data-acao="foto"]'));
-  ok(!!doc.querySelector('#modal .foto-grande svg'),
-     'foto: ilustração aparece enquanto procura foto de verdade');
-  ok(/Procurando uma foto de verdade/.test(doc.getElementById('modal').textContent) &&
-     !!doc.getElementById('fFotoAnexar'),
-     'foto: avisa que está procurando e oferece anexar foto do produto');
-  await tick(); await tick();
-  ok(!!doc.querySelector('#modal .foto-grande svg') &&
-     /Não achei uma foto boa/.test(doc.getElementById('modal').textContent),
-     'foto: busca sem resultado fica na ilustração, sem tela quebrada');
-  clicar(doc.getElementById('fFotoVoltar'));
-
-  // Online achando: foto real entra no lugar da ilustração, com fonte.
-  let buscasFoto = 0;
-  const online = abrir(BASE + '?familia=1', {
-    fetchFoto: async url => {
-      buscasFoto++;
-      if (/wikipedia/.test(url)) return { ok: true, status: 200, json: async () => ({
-        query: { pages: [{ title: 'Banana', pageimage: 'Bananas.jpg',
-          thumbnail: { source: 'https://thumb.wikimedia.org/bananas.jpg' } }] } }) };
-      return { ok: false, status: 404, json: async () => null };
-    }
-  });
-  const liBanana = [...online.doc.querySelectorAll('li.item')]
-    .find(el => /Banana/.test(el.querySelector('.nome').textContent));
-  online.clicar(liBanana.querySelector('button[data-acao="foto"]'));
-  await tick(); await tick();
-  const imgOnline = online.doc.querySelector('#modal .foto-grande img');
-  ok(!!imgOnline && /bananas\.jpg$/.test(imgOnline.getAttribute('src')),
-     'foto online: foto real da banana é buscada ao abrir');
-  imgOnline.dispatchEvent(new online.w.Event('load'));
-  ok(!online.doc.querySelector('#modal .foto-grande svg') &&
-     /Foto buscada agora no Wikipédia/.test(online.doc.getElementById('modal').textContent) &&
-     /pode não ser a marca/.test(online.doc.getElementById('modal').textContent),
-     'foto online: foto entra com crédito e aviso de marca genérica');
-  ok(!/bananas\.jpg/.test(online.w.localStorage.getItem('compraDoMes.v1') || ''),
-     'foto online: foto buscada não é salva no aparelho');
-  online.clicar(online.doc.getElementById('fFotoVoltar'));
-  ok(buscasFoto > 0 && online.erros.length === 0, 'foto online: sem erro');
-
-  // Offline: nem tenta buscar, ilustração direto.
-  let tentouBuscar = false;
-  const offline = abrir(BASE + '?familia=1', {
-    preparar: w => Object.defineProperty(w.navigator, 'onLine',
-      { value: false, configurable: true }),
-    fetchFoto: async () => { tentouBuscar = true;
-      return { ok: false, status: 404, json: async () => null }; }
-  });
-  offline.clicar(offline.doc.querySelector('button[data-acao="foto"]'));
-  await tick();
-  ok(!!offline.doc.querySelector('#modal .foto-grande svg') &&
-     /Sem internet agora/.test(offline.doc.getElementById('modal').textContent) &&
-     !tentouBuscar,
-     'foto offline: ilustração direta, sem tentar buscar');
+  ok(doc.querySelectorAll('button[data-acao="foto"]').length === 0 &&
+     ![...doc.querySelectorAll('li.item button')]
+       .some(b => b.textContent.trim() === 'Foto'),
+     'sem foto: nenhum botão Foto nos itens da lista');
+  const li = doc.querySelector('li.item');
+  ok(li.querySelector(':scope > .meio') && li.querySelector(':scope > .direita') &&
+     li.querySelector(':scope > .mini'),
+     'layout: nome, quantidade/preço e botões em áreas separadas do item');
+  ok(!li.querySelector('.meio .mini') && !li.querySelector('.direita button'),
+     'layout: botões fora da coluna do nome e da quantidade/preço');
+  const rotulos = [...li.querySelectorAll('.mini button')]
+    .map(b => b.textContent.trim());
+  ok(rotulos.includes('Já tem em casa') &&
+     rotulos.includes('Preço e quantidade'),
+     'layout: botões que ficam continuam na lista');
+  clicar(doc.getElementById('btnMercado'));
+  ok(doc.querySelectorAll('button[data-acao="foto"]').length === 0,
+     'sem foto: modo mercado também não mostra botão Foto');
+  clicar(doc.getElementById('btnSairMercado'));
 
   const estadoFoto = JSON.stringify({
     versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
@@ -518,20 +482,15 @@ const tick = () => new Promise(r => setTimeout(r, 30));
       foto: 'data:image/jpeg;base64,fotoDoCafe',
       pego: false, temCasa: false, preco: null, extra: false }] }
   });
-  let buscouComAnexada = false;
   const b = abrir(BASE + '?familia=1', {
-    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoFoto),
-    fetchFoto: async () => { buscouComAnexada = true;
-      return { ok: false, status: 404, json: async () => null }; }
+    preparar: w => w.localStorage.setItem('compraDoMes.v1', estadoFoto)
   });
-  b.clicar(b.doc.querySelector('button[data-acao="foto"]'));
-  await tick();
-  const img = b.doc.querySelector('#modal .foto-grande img');
-  ok(!!img && img.getAttribute('src').startsWith('data:image/jpeg') &&
-     !buscouComAnexada,
-     'foto: foto anexada tem prioridade e nem busca online');
-  ok(!!b.doc.getElementById('fFotoRemover'), 'foto: dá pra remover a foto');
-  ok(erros.length === 0 && b.erros.length === 0, 'foto: sem erro');
+  ok(b.doc.querySelectorAll('li.item').length === 1 &&
+     b.doc.querySelectorAll('button[data-acao="foto"]').length === 0,
+     'sem foto: item com foto anexada renderiza sem botão Foto');
+  ok(/fotoDoCafe/.test(b.w.localStorage.getItem('compraDoMes.v1') || ''),
+     'sem foto: foto já anexada continua guardada nos dados');
+  ok(erros.length === 0 && b.erros.length === 0, 'sem foto: sem erro');
 }
 
 /* Aviso de preço subindo ao anotar */

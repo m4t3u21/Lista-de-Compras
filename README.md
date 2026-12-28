@@ -51,17 +51,6 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   que falta pegar, com "Faltam X itens" bem grande; item pego sai da frente
   e dá pra desfazer se riscar errado. Sair do modo volta pra lista normal
   sem perder nada, e a sincronia continua valendo dentro do modo.
-- **Foto do item** (botão em cada item): o site **busca uma foto real do
-  alimento/produto na hora**, igual ao modo Duelo do Noite de Jogos —
-  fontes públicas sem chave (Wikipédia/Wikimedia Commons e Open Food
-  Facts Brasil, que ajuda quando o item tem marca). A foto buscada não
-  é salva no aparelho nem no Firebase; é foto do produto em geral, pode
-  não ser a marca da prateleira, e a tela credita a fonte. Sem internet
-  ou sem foto boa, mostra a ilustração simples desenhada no próprio
-  site. Pra ver a marca certa, dá pra **anexar uma foto do produto** do
-  celular — ela tem prioridade, é comprimida antes de guardar, fica
-  salva na lista, volta no mês seguinte e aparece nos outros celulares
-  pela sincronia.
 - **Preço e quantidade** (botão em cada item): anotar quanto custou no total, a
   quantidade e a marca preferida. Tudo opcional. Se o preço anotado for
   maior que o do mês passado, o site avisa na hora ("Café subiu 22% desde
