@@ -522,6 +522,66 @@ const tick = () => new Promise(r => setTimeout(r, 30));
   ok(erros.length === 0, 'preço: sem erro');
 }
 
+/* Máscara de preço: 1099 vira R$ 10,99 enquanto digita */
+{
+  const estadoMascara = JSON.stringify({
+    versao: 1, atualizadoEm: 1, historico: [], extrasStats: {},
+    sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    base: [{ id: 'b5', nome: 'Café', qtd: '1', secao: 'Estocáveis', marca: '',
+             ultimosPrecos: [] }],
+    atual: { mes: '2026-12', itens: [{ id: 'i1', baseId: 'b5', nome: 'Café',
+      secao: 'Estocáveis', qtd: '1', marca: '', foto: '',
+      pego: false, temCasa: false, preco: null, extra: false }] }
+  });
+  const { w, doc, erros, clicar } = abrir(BASE + '?familia=1', {
+    preparar: win => win.localStorage.setItem('compraDoMes.v1', estadoMascara)
+  });
+  const digitar = (campo, texto) => {
+    for (const ch of texto) {
+      campo.value += ch;
+      campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+    }
+  };
+  clicar(doc.querySelector('button[data-acao="editar"]'));
+  let campo = doc.getElementById('fPreco');
+  ok(campo.getAttribute('inputmode') === 'numeric', 'máscara: teclado numérico no preço');
+  digitar(campo, '1099');
+  ok(campo.value === 'R$ 10,99', 'máscara: digitar 1099 mostra R$ 10,99');
+  campo.value = campo.value.slice(0, -1); // apagar um dígito
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(campo.value === 'R$ 1,09', 'máscara: apagar volta dígito a dígito');
+  campo.value = '';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(campo.value === '', 'máscara: apagar tudo deixa vazio');
+  digitar(campo, '1050');
+  ok(campo.value === 'R$ 10,50', 'máscara: digitar 1050 mostra R$ 10,50');
+  campo.value = '10,99';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(campo.value === 'R$ 10,99', 'máscara: colar 10,99 com vírgula funciona');
+  clicar(doc.getElementById('fSalvar'));
+  ok(/R\$ 10,99/.test(doc.querySelector('li.item .preco').textContent) &&
+     doc.getElementById('total').textContent === 'R$ 10,99',
+     'máscara: salva R$ 10,99 e o total do topo soma certo');
+  // reabrir mostra formatado; zero e vazio não quebram
+  clicar(doc.querySelector('button[data-acao="editar"]'));
+  campo = doc.getElementById('fPreco');
+  ok(campo.value === 'R$ 10,99', 'máscara: reabrir mostra o preço formatado');
+  campo.value = '0';
+  campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(campo.value === 'R$ 0,00', 'máscara: zero vira R$ 0,00');
+  clicar(doc.getElementById('fSalvar'));
+  ok(doc.getElementById('total').textContent === 'R$ 0,00', 'máscara: preço zero não quebra o total');
+  // orçamento usa a mesma máscara
+  clicar(doc.getElementById('btnOrcamentoOpcional'));
+  const teto = doc.getElementById('oTeto');
+  digitar(teto, '120000');
+  ok(teto.value === 'R$ 1.200,00', 'máscara: orçamento 120000 vira R$ 1.200,00');
+  clicar(doc.getElementById('oSalvar'));
+  ok(/de R\$ 1\.200,00/.test(doc.getElementById('orcamento').textContent),
+     'máscara: teto salvo certo');
+  ok(erros.length === 0, 'máscara: sem erro');
+}
+
 /* Resumo no WhatsApp: total e faltou, nunca a senha */
 {
   const estadoResumo = JSON.stringify({

@@ -20,6 +20,28 @@ ok(new Set(C.BASE_INICIAL.map(i => i.nome)).size === 53, 'sem nome duplicado');
 ok(C.dinheiro(0) === 'R$ 0,00' && C.dinheiro(1234.5) === 'R$ 1.234,50', 'formata dinheiro');
 ok(C.lerPreco('18,90') === 18.9 && C.lerPreco('R$ 1.234,56') === 1234.56, 'lê preço BR');
 ok(C.lerPreco('') === null && C.lerPreco('abc') === null && C.lerPreco('-5') === null, 'preço inválido vira null');
+// Máscara de moeda: digita só números, dois últimos são centavos
+ok(C.mascararPreco('1099') === 'R$ 10,99', 'máscara: 1099 vira R$ 10,99');
+ok(C.mascararPreco('1050') === 'R$ 10,50', 'máscara: 1050 vira R$ 10,50');
+ok(C.mascararPreco('10,99') === 'R$ 10,99' && C.mascararPreco('10.99') === 'R$ 10,99' &&
+   C.mascararPreco('R$ 1.234,56') === 'R$ 1.234,56', 'máscara: vírgula, ponto e colado caem no formato');
+ok(C.mascararPreco('1') === 'R$ 0,01' && C.mascararPreco('12') === 'R$ 0,12' &&
+   C.mascararPreco('123') === 'R$ 1,23', 'máscara: digitando dígito a dígito');
+ok(C.mascararPreco('') === '' && C.mascararPreco(null) === '' && C.mascararPreco('abc') === '',
+   'máscara: vazio continua vazio');
+ok(C.mascararPreco('0') === 'R$ 0,00' && C.lerPreco(C.mascararPreco('0')) === 0,
+   'máscara: zero não quebra');
+ok(C.lerPreco(C.mascararPreco('1099')) === 10.99 &&
+   C.lerPreco(C.mascararPreco('120000')) === 1200, 'máscara: valor lido de volta certo');
+ok(C.mascararPreco('1234567890123') === 'R$ 1.234.567,89', 'máscara: teto de dígitos');
+{ // total soma centavos certos com preço vindo da máscara
+  const e2 = C.estadoInicial(new Date(2026, 11, 28).getTime());
+  const [a, b] = e2.atual.itens;
+  a.pego = true; a.preco = C.lerPreco(C.mascararPreco('1099'));
+  b.pego = true; b.preco = C.lerPreco(C.mascararPreco('1050'));
+  ok(Math.abs(C.totalAtual(e2) - 21.49) < 0.001 && C.dinheiro(C.totalAtual(e2)) === 'R$ 21,49',
+     'máscara: total soma R$ 10,99 + R$ 10,50 = R$ 21,49');
+}
 ok(C.numeroQtd('10kg') === 10 && C.numeroQtd('a gosto') === null && C.restoQtd('2 cartelas') === 'cartelas', 'quantidade');
 ok(C.mesSeguinte('2026-12') === '2027-01' && C.nomeMes('2027-01') === 'janeiro de 2027', 'virada de ano');
 

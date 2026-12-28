@@ -337,6 +337,17 @@ const CompraMes = (() => {
     const v = parseFloat(String(s).replace(/[R$\s.]/g, '').replace(',', '.'));
     return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
   };
+  /* Máscara de moeda igual aplicativo de banco: a pessoa digita só os
+     números e os dois últimos são os centavos. Digitar 1, 0, 9, 9 mostra
+     R$ 10,99 na hora — sem precisar achar a vírgula no teclado e sem o
+     erro de gravar 1099 como mil e noventa e nove reais. Colar
+     "10,99", "10.99" ou "R$ 1.234,56" também cai no mesmo formato,
+     porque só os dígitos contam. Sem dígito, campo vazio. */
+  const mascararPreco = s => {
+    const digitos = String(s == null ? '' : s).replace(/\D/g, '').slice(0, 9);
+    if (!digitos) return '';
+    return dinheiro(parseInt(digitos, 10) / 100);
+  };
 
   /* ===== Categorização automática pelo nome do item =====
      Banco de palavras de mercado brasileiro. A comparação ignora acento,
@@ -1102,7 +1113,7 @@ const CompraMes = (() => {
   }
 
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
-           formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
+           formatarQtd, normalizar, dinheiro, lerPreco, mascararPreco, novoId, itensDaBase,
            categorizarItem, aprenderCategoria, adicionarItem,
            estadoInicial, totalAtual, progresso, faltou, orcamentoValido,
            definirOrcamento, estadoOrcamento, historicoGrafico, dispensarFaltou,
@@ -1208,6 +1219,18 @@ function salvar(veioDeFora) {
     clearTimeout(timerSync);
     timerSync = setTimeout(() => window.__syncEnviar(estado, aparelhoId), 700);
   }
+}
+
+/* Campo de dinheiro com máscara: digita só números, os dois últimos
+   são os centavos (1099 vira R$ 10,99 enquanto digita). Apagar volta
+   dígito a dígito; apagar tudo deixa o campo vazio. */
+function ligarMascaraPreco(campo, aoMudar) {
+  if (!campo) return;
+  campo.addEventListener('input', () => {
+    campo.value = CompraMes.mascararPreco(campo.value);
+    try { campo.setSelectionRange(campo.value.length, campo.value.length); } catch (e) {}
+    if (aoMudar) aoMudar();
+  });
 }
 
 let timerAviso = null;
@@ -1378,14 +1401,18 @@ function abrirOrcamento() {
     '<p style="font-size:20px">É opcional. Se você definir um teto, a barra no topo ' +
     'mostra quanto já foi e quanto falta. Se deixar sem teto, nada muda na tela.</p>' +
     '<label>Teto do mês</label>' +
-    '<input id="oTeto" inputmode="decimal" placeholder="Ex.: 1.200,00" value="' +
-      (atual ? String(atual).replace('.', ',') : '') + '">' +
+    '<input id="oTeto" inputmode="numeric" autocomplete="off" ' +
+      'placeholder="Ex.: R$ 1.200,00" value="' +
+      (atual ? CompraMes.dinheiro(atual) : '') + '">' +
+    '<p style="color:var(--cinza);font-size:18px;margin:6px 0 0">' +
+    'Digita só os números: 120000 vira R$ 1.200,00.</p>' +
     '<p class="msg-form" id="oMsg" role="alert"></p>' +
     '<div class="acoes"><button class="btn-nao" id="oVoltar">Voltar</button>' +
     '<button class="btn-sim" id="oSalvar">Salvar orçamento</button></div>' +
     (atual
       ? '<div class="acoes"><button class="btn-nao" id="oRemover" ' +
         'style="color:var(--vermelho)">Tirar o orçamento</button></div>' : ''));
+  ligarMascaraPreco($('oTeto'));
   $('oVoltar').onclick = fecharModal;
   $('oSalvar').onclick = () => {
     const valor = CompraMes.lerPreco($('oTeto').value);
@@ -1679,8 +1706,11 @@ function abrirEditar(item) {
     '<label>Marca (se tiver preferência)</label><input id="fMarca" value="' + esc(item.marca || '') +
       '" placeholder="Ex.: Pilão">' +
     '<label>Quanto custou no total? (pode deixar vazio)</label>' +
-    '<input id="fPreco" inputmode="decimal" placeholder="Ex.: 18,90" value="' +
-      (item.preco ? String(item.preco).replace('.', ',') : '') + '">' +
+    '<input id="fPreco" inputmode="numeric" autocomplete="off" ' +
+      'placeholder="Ex.: R$ 18,90" value="' +
+      (item.preco ? CompraMes.dinheiro(item.preco) : '') + '">' +
+    '<p style="color:var(--cinza);font-size:18px;margin:6px 0 0">' +
+    'Digita só os números: 1099 vira R$ 10,99.</p>' +
     '<p class="aviso-preco" id="fAvisoPreco" role="alert"></p>' +
     (up ? '<p style="color:var(--cinza);font-size:18px">Último preço anotado: ' +
       CompraMes.dinheiro(up.preco) + ' em ' + esc(CompraMes.nomeMes(up.mes)) + '.</p>' : '') +
@@ -1705,7 +1735,7 @@ function abrirEditar(item) {
     $('fAvisoPreco').classList.toggle('visivel', !!aviso);
     return aviso;
   };
-  $('fPreco').addEventListener('input', mostrarAvisoPreco);
+  ligarMascaraPreco($('fPreco'), mostrarAvisoPreco);
   mostrarAvisoPreco();
   $('fCancelar').onclick = fecharModal;
   $('fSalvar').onclick = () => {

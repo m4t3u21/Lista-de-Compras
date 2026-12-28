@@ -52,7 +52,9 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   e dá pra desfazer se riscar errado. Sair do modo volta pra lista normal
   sem perder nada, e a sincronia continua valendo dentro do modo.
 - **Preço e quantidade** (botão em cada item): anotar quanto custou no total, a
-  quantidade e a marca preferida. Tudo opcional. Se o preço anotado for
+  quantidade e a marca preferida. Tudo opcional. No preço, digita só os
+  números, igual aplicativo de banco: 1099 vira R$ 10,99 enquanto digita
+  (vale também pro teto do orçamento). Se o preço anotado for
   maior que o do mês passado, o site avisa na hora ("Café subiu 22% desde
   o mês passado"), sem bloquear a compra.
 - **Adicionar item**: é só escrever o nome — o site categoriza sozinho em
