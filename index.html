@@ -28,9 +28,9 @@
   .valor{font-size:36px; font-weight:800; color:var(--verde); line-height:1.15}
   .barra{height:10px; background:#e4ede6; border-radius:99px; margin-top:8px; overflow:hidden}
   .barra i{display:block; height:100%; width:0; background:var(--verde-medio); border-radius:99px; transition:width .3s}
-  .atalhos{display:flex; gap:8px; margin:14px 0 4px; position:sticky; top:0; z-index:5;
+  .atalhos{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; position:sticky; top:0; z-index:5;
            background:var(--fundo); padding:8px 0}
-  .atalhos button{flex:1; min-height:52px; font-size:18px; font-weight:700; color:var(--verde);
+  .atalhos button{flex:1 1 30%; min-height:52px; font-size:18px; font-weight:700; color:var(--verde);
            background:#fff; border:2px solid var(--verde); border-radius:14px; cursor:pointer}
   .atalhos button:active{background:var(--verde-claro)}
   h2.secao{background:var(--verde-claro); color:var(--verde); font-size:28px; margin:20px 0 0;
@@ -88,6 +88,14 @@
   .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
   .chips button{min-height:50px; padding:8px 16px; font-size:19px; font-weight:700; border-radius:99px;
         border:2px solid var(--verde); background:var(--verde-claro); color:var(--verde); cursor:pointer}
+  .categorias{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+  .categorias button{flex:1 1 30%; min-height:56px; padding:8px 10px; font-size:19px; font-weight:800;
+        border-radius:14px; border:2px solid var(--linha); background:#fff; color:var(--cinza); cursor:pointer}
+  .categorias button.escolhida{border-color:var(--verde); background:var(--verde); color:#fff}
+  .dica-categoria{font-size:19px; color:var(--verde); font-weight:700; margin:8px 0 0}
+  .lista-vazia{background:#fff; border:1px solid var(--linha); border-radius:16px; padding:26px 20px;
+        margin-top:18px; font-size:22px; text-align:center; color:var(--cinza)}
+  .lista-vazia b{color:var(--verde)}
   .resumo-linha{display:flex; justify-content:space-between; gap:14px; padding:11px 0;
         border-top:1px solid var(--linha); font-size:20px}
   .resumo-linha b{color:var(--verde)}
@@ -134,13 +142,13 @@
 <div class="wrap">
   <section class="inicio" id="inicio">
     <h1>Compra do Mês</h1>
-    <p class="inicio-sub">Sua lista de compras do mês, sem papelzinho. Ela já nasce pronta, aprende as quantidades e pode ser compartilhada com outra pessoa.</p>
+    <p class="inicio-sub">Sua lista de compras do mês, sem papelzinho. Ela começa em branco, você adiciona o que quiser e o site separa sozinho em Hortifruti, Estocáveis, Limpeza e Geladeira.</p>
     <button class="btn-grande btn-adicionar" id="btnMinhaLista" type="button">Minha lista</button>
     <div class="painel-inicio" id="formMinhaLista" hidden>
       <label for="nomePessoa">Seu nome</label>
       <input id="nomePessoa" autocomplete="name" placeholder="Ex.: Maria">
       <button class="btn-grande btn-adicionar" id="btnCriarLista" type="button">Criar minha lista</button>
-      <p>Pronto: neste celular, toda vez que abrir o site, você cai direto na sua lista. Sem senha e sem código.</p>
+      <p>Sua lista nasce em branco, só sua: ninguém vê a lista de outra pessoa. Neste celular, toda vez que abrir o site, você cai direto nela. Sem senha e sem código.</p>
     </div>
     <button class="btn-grande btn-terminar" id="btnEntrarLista" type="button">Entrar numa lista</button>
     <div class="painel-inicio" id="explicaEntrar" hidden>
@@ -162,7 +170,7 @@
       </div>
       <div class="lado">
         <div class="rotulo">Progresso</div>
-        <div class="valor" id="progresso">0 de 53 itens</div>
+        <div class="valor" id="progresso">0 de 0 itens</div>
         <div class="barra"><i id="barra"></i></div>
       </div>
     </div>
@@ -171,11 +179,7 @@
 
   <div id="sugestoes"></div>
 
-  <nav class="atalhos" aria-label="Ir para a seção">
-    <button type="button" data-ir="Estocáveis">Estocáveis</button>
-    <button type="button" data-ir="Geladeira">Geladeira</button>
-    <button type="button" data-ir="Hortifruti">Hortifruti</button>
-  </nav>
+  <nav class="atalhos" id="atalhos" aria-label="Ir para a seção"></nav>
 
   <main id="lista"></main>
 
@@ -197,7 +201,7 @@
 'use strict';
 /* ================= Lógica pura (testável) ================= */
 const CompraMes = (() => {
-  const SECOES = ['Estocáveis', 'Geladeira', 'Hortifruti'];
+  const SECOES = ['Estocáveis', 'Geladeira', 'Hortifruti', 'Limpeza', 'Outros'];
   const BASE_INICIAL = [
     // Estocáveis (25)
     ['Arroz','10kg'],['Feijão','1kg'],['Macarrão','2'],['Farinha de trigo','1kg'],
@@ -249,6 +253,112 @@ const CompraMes = (() => {
     return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
   };
 
+  /* ===== Categorização automática pelo nome do item =====
+     Banco de palavras de mercado brasileiro. A comparação ignora acento,
+     caixa e plural simples (bananas = banana, limões = limão). Expressão
+     maior vence palavra solta: "molho de tomate" é Estocáveis, não
+     Hortifruti; "leite em pó" é Estocáveis, "leite" é Geladeira.
+     Não reconheceu: cai em Outros, sem inventar. */
+  const PALAVRAS_CATEGORIA = {
+    'Hortifruti': ['banana','maçã','pera','uva','laranja','limão','lima','tangerina','mexerica',
+      'bergamota','abacaxi','manga','mamão','melancia','melão','morango','kiwi','pêssego',
+      'ameixa','caqui','goiaba','maracujá','abacate','coco','figo','romã','cereja','framboesa',
+      'amora','mirtilo','lichia','pitaya','carambola','jaca','fruta do conde','atemoia','graviola',
+      'acerola','caju','tamarindo','jabuticaba','nêspera','tomate','cebola','alho','batata',
+      'batata doce','mandioca','aipim','macaxeira','inhame','cará','cenoura','beterraba',
+      'abóbora','abobrinha','chuchu','pepino','pimentão','alface','couve','repolho','brócolis',
+      'couve flor','espinafre','rúcula','agrião','acelga','escarola','chicória','cheiro verde',
+      'salsinha','coentro','cebolinha','manjericão','hortelã','gengibre','vagem','milho verde',
+      'quiabo','berinjela','jiló','maxixe','rabanete','nabo','aipo','salsão','alho poró',
+      'cogumelo','shimeji','shitake','ovo','ovos','fruta','verdura','legume','salada'],
+    'Estocáveis': ['arroz','feijão','lentilha','grão de bico','macarrão','espaguete','penne',
+      'fusilli','talharim','lasanha','massa','farinha','farinha de trigo','farinha de mandioca',
+      'farinha de rosca','aveia','fubá','amido de milho','polenta','canjica','pipoca','açúcar',
+      'sal','café','chá','achocolatado','nescau','toddy','leite em pó','leite condensado',
+      'creme de leite','óleo','azeite','vinagre','molho de tomate','extrato de tomate','ketchup',
+      'maionese','mostarda','milho','milho em conserva','milho de pipoca','ervilha',
+      'ervilha em conserva','azeitona','palmito','atum','sardinha','biscoito','bolacha','cookie',
+      'torrada','pão de forma','pão de saquinho','pão francês','pão','bisnaguinha','bolo',
+      'mistura para bolo','fermento','bicarbonato','tempero','tempero pronto','pimenta','cominho',
+      'colorau','páprica','curry','canela','cravo','noz moscada','orégano','louro',
+      'caldo em tablete','shoyu','molho inglês','molho barbecue','geleia','mel',
+      'pasta de amendoim','amendoim','castanha','nozes','amêndoas','uva passa','granola','cereal',
+      'suco','refrigerante','água mineral','água com gás','água de coco','cerveja','vinho',
+      'energético','chocolate','bala','chiclete','pirulito','bombom','batata palha','farofa',
+      'farofa pronta','coco ralado','leite de coco','tapioca','goma de tapioca','cuscuz','quinoa',
+      'chia','linhaça','gergelim','açúcar mascavo','adoçante','molho','cappuccino'],
+    'Limpeza': ['sabão','sabão em pó','sabão em barra','sabão líquido','sabão de coco','detergente',
+      'detergente neutro','desinfetante','água sanitária','cloro','alvejante','amaciante',
+      'amaciante de roupas','lava roupas','multiuso','limpador','desengordurante','limpa vidros',
+      'álcool','álcool gel','vinagre de álcool','esponja','palha de aço','bombril','pano de chão',
+      'pano multiuso','flanela','vassoura','rodo','balde','saco de lixo','papel higiênico',
+      'papel toalha','papel alumínio','papel filme','guardanapo','lenço umedecido','fralda',
+      'shampoo','condicionador','sabonete','pasta de dente','creme dental','escova de dente',
+      'fio dental','enxaguante bucal','desodorante','absorvente','algodão','cotonete',
+      'haste flexível','barbeador','lâmina','hidratante','protetor solar','repelente','inseticida',
+      'veneno','naftalina','lustra móveis','cera','removedor','querosene','soda cáustica',
+      'desentupidor','anti mofo','aromatizador','vela','fósforo','isqueiro','tira manchas',
+      'pré lavagem'],
+    'Geladeira': ['leite','iogurte','queijo','mussarela','queijo mussarela','queijo ralado',
+      'parmesão','prato','minas','requeijão','cream cheese','manteiga','margarina','presunto',
+      'peito de peru','mortadela','salame','copa','carne','carne moída','carne pra assar',
+      'carne suína','picanha','alcatra','contra filé','filé mignon','acém','patinho','coxão',
+      'lagarto','costela','frango','peito de frango','coxa','sobrecoxa','asa de frango',
+      'frango inteiro','peru','chester','pato','peixe','salmão','tilápia','camarão','lula','polvo',
+      'marisco','bacalhau','linguiça','salsicha','bacon','paio','calabresa','hambúrguer','nuggets',
+      'batata congelada','pizza congelada','lasanha congelada','sorvete','picolé','açaí',
+      'polpa de fruta','legumes congelados','ervilha congelada','milho congelado','massa de pastel',
+      'massa de pizza','fermento fresco','nata','chantilly','tofu','leite fermentado','yakult',
+      'bebida láctea','catupiry','cheddar','gorgonzola','provolone','ricota','cottage','coalhada',
+      'kefir','lombo','bisteca','pernil']
+  };
+  const FRASES_CATEGORIA = Object.entries(PALAVRAS_CATEGORIA)
+    .flatMap(([secao, frases]) => frases.map(frase => ({ secao, frase })));
+  const tokensNome = nome => normalizar(nome).replace(/[^a-z0-9]+/g, ' ').trim()
+    .split(' ').filter(Boolean);
+  const singular = t => t.replace(/oes$/, 'ao').replace(/aes$/, 'ao')
+    .replace(/eis$/, 'el').replace(/s$/, '');
+  function categorizarItem(nome, aprendidas) {
+    const chave = normalizar(nome);
+    if (aprendidas && SECOES.includes(aprendidas[chave])) return aprendidas[chave];
+    const tokens = tokensNome(nome).map(singular);
+    if (!tokens.length) return 'Outros';
+    let melhor = null;
+    for (const { secao, frase } of FRASES_CATEGORIA) {
+      const partes = tokensNome(frase).map(singular);
+      if (!partes.length || partes.length > tokens.length) continue;
+      for (let i = 0; i + partes.length <= tokens.length; i++) {
+        if (partes.every((p, j) => tokens[i + j] === p)) {
+          // Expressão maior vence; começar o nome também pesa
+          // ("suco de laranja" é bebida, não fruta).
+          const pontos = partes.length * 100 + frase.length + (i === 0 ? 30 : 0);
+          if (!melhor || pontos > melhor.pontos) melhor = { secao, pontos };
+          break;
+        }
+      }
+    }
+    return melhor ? melhor.secao : 'Outros';
+  }
+  function aprenderCategoria(estado, nome, secao) {
+    if (!SECOES.includes(secao)) return;
+    estado.categoriasAprendidas = estado.categoriasAprendidas || {};
+    estado.categoriasAprendidas[normalizar(nome)] = secao;
+  }
+  // Adicionar é só digitar o nome: a categoria vem sozinha. Se a pessoa
+  // escolheu outra na mão, a escolha vale e o site aprende pra próxima.
+  function adicionarItem(estado, dados) {
+    const nome = String((dados && dados.nome) || '').trim().replace(/\s+/g, ' ');
+    const manual = dados && SECOES.includes(dados.secao) ? dados.secao : null;
+    const secao = manual || categorizarItem(nome, estado.categoriasAprendidas);
+    if (manual) aprenderCategoria(estado, nome, manual);
+    const item = { id: novoId('i'), baseId: null, nome, secao,
+      qtd: String((dados && dados.qtd) || '').trim() || '1',
+      marca: String((dados && dados.marca) || '').trim(),
+      pego: false, temCasa: false, preco: null, extra: true };
+    estado.atual.itens.push(item);
+    return item;
+  }
+
   let seq = 0;
   const novoId = p => p + Date.now().toString(36) + (seq++).toString(36);
 
@@ -258,12 +368,17 @@ const CompraMes = (() => {
       marca: b.marca || '', pego: false, temCasa: false, preco: null, extra: false
     }));
   }
-  function estadoInicial(agora) {
-    const base = JSON.parse(JSON.stringify(BASE_INICIAL));
+  // Lista da família nasce com a base de 53 itens. Lista nova de outra
+  // pessoa nasce EM BRANCO: base vazia, nenhum item — ela adiciona o
+  // que quiser e a categorização automática separa.
+  function estadoInicial(agora, opcoes) {
+    const emBranco = !!(opcoes && opcoes.emBranco);
+    const base = emBranco ? [] : JSON.parse(JSON.stringify(BASE_INICIAL));
     return {
       versao: 1, atualizadoEm: agora, base,
       atual: { mes: chaveMes(new Date(agora)), itens: itensDaBase(base) },
-      historico: [], extrasStats: {}, sugestoesIgnoradas: {}
+      historico: [], extrasStats: {}, sugestoesIgnoradas: {},
+      categoriasAprendidas: {}
     };
   }
   const totalAtual = estado =>
@@ -289,7 +404,7 @@ const CompraMes = (() => {
           const chave = normalizar(item.nome);
           const st = estado.extrasStats[chave] ||
             { nome: item.nome, secao: item.secao, qtd: item.qtd, marca: item.marca || '', vezes: 0 };
-          st.vezes++; st.qtd = item.qtd; st.marca = item.marca || st.marca;
+          st.vezes++; st.qtd = item.qtd; st.secao = item.secao; st.marca = item.marca || st.marca;
           estado.extrasStats[chave] = st;
         }
         continue;
@@ -371,9 +486,15 @@ const CompraMes = (() => {
   /* Estado salvo ou sincronizado incompleto (versão antiga, gravação
      cortada) não pode derrubar a página: completa o que falta em vez
      de deixar a lista sem renderizar e os toques mortos. */
-  function normalizarEstado(estado, agora) {
+  function normalizarEstado(estado, agora, opcoes) {
     if (!estado || !estado.atual || !Array.isArray(estado.atual.itens) ||
-        !Array.isArray(estado.base)) return estadoInicial(agora);
+        !Array.isArray(estado.base)) return estadoInicial(agora, opcoes);
+    estado.categoriasAprendidas =
+      estado.categoriasAprendidas && typeof estado.categoriasAprendidas === 'object'
+        ? estado.categoriasAprendidas : {};
+    for (const chave of Object.keys(estado.categoriasAprendidas))
+      if (!SECOES.includes(estado.categoriasAprendidas[chave]))
+        delete estado.categoriasAprendidas[chave];
     estado.versao = 1;
     estado.atualizadoEm = estado.atualizadoEm || agora;
     estado.historico = Array.isArray(estado.historico) ? estado.historico : [];
@@ -387,7 +508,7 @@ const CompraMes = (() => {
       b.sobraSeguida = b.sobraSeguida || 0;
       b.aumentaSeguida = b.aumentaSeguida || 0;
       b.ultimosPrecos = Array.isArray(b.ultimosPrecos) ? b.ultimosPrecos : [];
-      if (!SECOES.includes(b.secao)) b.secao = SECOES[0];
+      if (!SECOES.includes(b.secao)) b.secao = categorizarItem(b.nome, estado.categoriasAprendidas);
     }
     estado.atual.mes = estado.atual.mes || chaveMes(new Date(agora));
     for (const item of estado.atual.itens) {
@@ -399,7 +520,7 @@ const CompraMes = (() => {
       item.temCasa = !!item.temCasa;
       item.preco = typeof item.preco === 'number' ? item.preco : null;
       item.extra = !!item.extra;
-      if (!SECOES.includes(item.secao)) item.secao = SECOES[0];
+      if (!SECOES.includes(item.secao)) item.secao = categorizarItem(item.nome, estado.categoriasAprendidas);
     }
     return estado;
   }
@@ -502,6 +623,7 @@ const CompraMes = (() => {
 
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
+           categorizarItem, aprenderCategoria, adicionarItem,
            estadoInicial, totalAtual, progresso, faltou, terminarCompra,
            sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado, normalizarEstado,
            resolverSala, chaveLocal, slugNome, gerarSala, decidirEntrada,
@@ -580,7 +702,8 @@ const nomeAtual = () => CompraMes.nomeDaLista(
 let estado = null;
 if (!MODO_ESCOLHA) {
   try { estado = JSON.parse(armazenamento.getItem(CHAVE)); } catch (e) { estado = null; }
-  estado = CompraMes.normalizarEstado(estado, Date.now());
+  estado = CompraMes.normalizarEstado(estado, Date.now(),
+    { emBranco: SALA !== SALA_PADRAO });
 }
 let aparelhoId = armazenamento.getItem('compraDoMes.aparelho');
 if (!aparelhoId) {
@@ -637,11 +760,23 @@ function desenhar() {
     salvar(); desenhar();
   });
 
+  const secoesComItens = CompraMes.SECOES
+    .filter(secao => estado.atual.itens.some(i => i.secao === secao));
+  $('atalhos').innerHTML = secoesComItens.map(secao =>
+    '<button type="button" data-ir="' + esc(secao) + '">' + esc(secao) + '</button>').join('');
+  $('atalhos').style.display = secoesComItens.length ? '' : 'none';
+  document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () =>
+    document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView?.({ behavior: 'smooth' }));
+
   let html = '';
-  for (const secao of CompraMes.SECOES) {
+  if (!estado.atual.itens.length) {
+    html = '<div class="lista-vazia"><b>Sua lista está em branco.</b><br>' +
+      'Toque em <b>+ Adicionar item</b> e escreva o que você quer comprar. ' +
+      'O site separa sozinho em Hortifruti, Estocáveis, Limpeza e Geladeira.</div>';
+  }
+  for (const secao of secoesComItens) {
     const itens = estado.atual.itens.filter(i => i.secao === secao);
     html += '<h2 class="secao" id="secao-' + esc(secao) + '">' + esc(secao) + '</h2>';
-    if (!itens.length) { html += '<div class="vazio">Nada aqui por enquanto.</div>'; continue; }
     html += '<ul class="itens">' + itens.map(item => {
       const up = !item.preco ? ultimoPreco(item) : null;
       const detalhe = [item.marca, item.temCasa ? 'já tem em casa' : '',
@@ -702,6 +837,11 @@ $('fundoModal').addEventListener('click', ev => { if (ev.target === $('fundoModa
 function abrirEditar(item) {
   const up = ultimoPreco(item);
   abrirModal('<h3>' + esc(item.nome) + '</h3>' +
+    '<label>Categoria (toca pra corrigir, o site aprende)</label>' +
+    '<div class="categorias" id="fCategorias">' + CompraMes.SECOES.map(secao =>
+      '<button type="button" data-categoria="' + esc(secao) + '"' +
+      (secao === item.secao ? ' class="escolhida"' : '') + '>' + esc(secao) + '</button>').join('') +
+    '</div>' +
     '<label>Quantidade</label><input id="fQtd" value="' + esc(item.qtd) + '">' +
     '<label>Marca (se tiver preferência)</label><input id="fMarca" value="' + esc(item.marca || '') +
       '" placeholder="Ex.: Pilão">' +
@@ -713,6 +853,16 @@ function abrirEditar(item) {
     '<div class="acoes"><button class="btn-nao" id="fCancelar">Voltar</button>' +
     '<button class="btn-sim" id="fSalvar">Salvar</button></div>' +
     '<div class="acoes"><button class="btn-nao" id="fTirar" style="color:var(--vermelho)">Tirar da lista deste mês</button></div>');
+  document.querySelectorAll('#fCategorias [data-categoria]').forEach(b => b.onclick = () => {
+    item.secao = b.dataset.categoria;
+    CompraMes.aprenderCategoria(estado, item.nome, item.secao);
+    const base = estado.base.find(x => x.id === item.baseId);
+    if (base) base.secao = item.secao;
+    document.querySelectorAll('#fCategorias [data-categoria]').forEach(x =>
+      x.classList.toggle('escolhida', x === b));
+    salvar(); desenhar();
+    avisar(item.nome + ' agora fica em ' + item.secao + '.');
+  });
   $('fCancelar').onclick = fecharModal;
   $('fSalvar').onclick = () => {
     item.qtd = $('fQtd').value.trim() || item.qtd;
@@ -741,22 +891,45 @@ $('btnAdicionar').onclick = () => {
       '<button type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') +
     '<label>Quantidade</label><input id="aQtd" value="1">' +
     '<label>Marca (se tiver preferência)</label><input id="aMarca" placeholder="Pode deixar vazio">' +
-    '<label>Onde entra?</label><select id="aSecao">' +
-      CompraMes.SECOES.map(s => '<option>' + s + '</option>').join('') + '</select>' +
+    '<label>Categoria (o site escolhe sozinho)</label>' +
+    '<div class="categorias" id="aCategorias">' + CompraMes.SECOES.map(secao =>
+      '<button type="button" data-categoria="' + esc(secao) + '">' + esc(secao) + '</button>').join('') +
+    '</div><p class="dica-categoria" id="aDicaCategoria"></p>' +
     '<div class="acoes"><button class="btn-nao" id="aCancelar">Voltar</button>' +
     '<button class="btn-sim" id="aSalvar">Adicionar</button></div>');
+  let categoriaEscolhida = null; // null = automática pelo nome
+  const mostrarCategoria = () => {
+    const nome = $('aNome').value.trim();
+    const automatica = nome
+      ? CompraMes.categorizarItem(nome, estado.categoriasAprendidas) : null;
+    const atual = categoriaEscolhida || automatica;
+    document.querySelectorAll('#aCategorias [data-categoria]').forEach(b =>
+      b.classList.toggle('escolhida', b.dataset.categoria === atual));
+    $('aDicaCategoria').textContent = !nome
+      ? 'Escreve o nome que a categoria aparece sozinha.'
+      : categoriaEscolhida
+        ? 'Vai para ' + atual + ' (você escolheu; o site aprende).'
+        : 'Vai para ' + atual + ' automaticamente.';
+  };
+  $('aNome').addEventListener('input', mostrarCategoria);
+  document.querySelectorAll('#aCategorias [data-categoria]').forEach(b => b.onclick = () => {
+    categoriaEscolhida = b.dataset.categoria;
+    mostrarCategoria();
+  });
+  mostrarCategoria();
   document.querySelectorAll('[data-chip]').forEach(b =>
-    b.onclick = () => { $('aNome').value = b.dataset.chip; });
+    b.onclick = () => { $('aNome').value = b.dataset.chip; mostrarCategoria(); });
   $('aCancelar').onclick = fecharModal;
   $('aSalvar').onclick = () => {
     const nome = $('aNome').value.trim();
     if (!nome) { avisar('Escreve o nome do item primeiro.'); return; }
-    estado.atual.itens.push({ id: CompraMes.novoId('i'), baseId: null, nome,
-      secao: $('aSecao').value, qtd: $('aQtd').value.trim() || '1',
-      marca: $('aMarca').value.trim(), pego: false, temCasa: false, preco: null, extra: true });
+    const item = CompraMes.adicionarItem(estado, {
+      nome, qtd: $('aQtd').value, marca: $('aMarca').value,
+      secao: categoriaEscolhida || undefined
+    });
     salvar(); fecharModal(); desenhar();
-    avisar(nome + ' entrou na lista.');
-    document.getElementById('secao-' + $('aSecao')?.value)?.scrollIntoView({ behavior: 'smooth' });
+    avisar(nome + ' entrou em ' + item.secao + '.');
+    document.getElementById('secao-' + item.secao)?.scrollIntoView?.({ behavior: 'smooth' });
   };
 };
 
@@ -780,7 +953,7 @@ $('btnTerminar').onclick = () => {
     (faltou.length
       ? '<p class="faltou" style="font-size:20px"><b>Faltou comprar:</b> ' + esc(faltou.join(', ')) + '</p>'
       : '<p style="font-size:20px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
-    '<p style="color:var(--cinza);font-size:18px">Ao guardar, a lista do mês que vem já nasce pronta, ' +
+    '<p style="color:var(--cinza);font-size:18px">Ao guardar, começa o mês novo com os itens da lista de todo mês, ' +
     'com as marcas e quantidades aprendidas.</p>' +
     '<div class="acoes"><button class="btn-nao" id="tVoltar">Ainda não</button>' +
     '<button class="btn-sim" id="tGuardar">Guardar e começar o mês novo</button></div>');
@@ -792,9 +965,6 @@ $('btnTerminar').onclick = () => {
     avisar('Compra guardada. Lista de ' + CompraMes.nomeMes(estado.atual.mes) + ' pronta.');
   };
 };
-
-document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () =>
-  document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView({ behavior: 'smooth' }));
 
 /* ================= Compartilhar, criar e trocar de lista ================= */
 function abrirSala(sala) {
@@ -815,7 +985,7 @@ function criarLista(nomeBruto) {
   };
   const sala = CompraMes.gerarSala(nome, aleatorio);
   const nomeLista = 'Lista de ' + nome;
-  const novoEstado = CompraMes.estadoInicial(Date.now());
+  const novoEstado = CompraMes.estadoInicial(Date.now(), { emBranco: true });
   novoEstado.nomeLista = nomeLista;
   try {
     armazenamento.setItem(CompraMes.chaveLocal(sala, SALA_PADRAO),
@@ -873,7 +1043,7 @@ $('btnCompartilhar').onclick = () => {
 
 function abrirCriarOutra() {
   abrirModal('<h3>Criar outra lista</h3>' +
-    '<p style="font-size:20px">Uma lista nova, separada desta. As outras listas ' +
+    '<p style="font-size:20px">Uma lista nova em branco, separada desta — ninguém vê a lista da outra pessoa. As outras listas ' +
     'deste celular continuam guardadas.</p>' +
     '<label>Seu nome</label><input id="nNome" autocomplete="name" placeholder="Ex.: Maria">' +
     '<div class="acoes"><button class="btn-nao" id="nVoltar">Voltar</button>' +
@@ -941,7 +1111,8 @@ function desenharSync() {
       const adotar = CompraMes.estadoIntocado(estado) ||
         (remoto.atualizadoEm || 0) > (estado.atualizadoEm || 0);
       if (adotar && remoto.estado.atual && Array.isArray(remoto.estado.base)) {
-        estado = CompraMes.normalizarEstado(remoto.estado, Date.now());
+        estado = CompraMes.normalizarEstado(remoto.estado, Date.now(),
+          { emBranco: SALA !== SALA_PADRAO });
         if (estado.nomeLista) {
           registro = CompraMes.registrarLista(registro,
             { sala: SALA, nome: estado.nomeLista }, Date.now());

@@ -96,7 +96,9 @@ function abrir(url, opcoes = {}) {
   clicar(doc.getElementById('btnCriarLista'));
   const reg = JSON.parse(w.localStorage.getItem('compraDoMes.listas.v1'));
   ok(reg && /^maria-[a-z0-9]{10}$/.test(reg.atual), 'criar pelo nome gera a lista dela');
-  ok(!!w.localStorage.getItem('compraDoMes.v1.' + reg.atual), 'lista dela fica salva no aparelho');
+  const salvoMaria = JSON.parse(w.localStorage.getItem('compraDoMes.v1.' + reg.atual));
+  ok(salvoMaria && salvoMaria.base.length === 0 && salvoMaria.atual.itens.length === 0,
+     'lista dela nasce em branco, sem os 53 itens da família');
   clicar(doc.getElementById('btnEntrarLista'));
   ok(!doc.getElementById('explicaEntrar').hidden, '"Entrar numa lista" explica o link');
   ok(erros.length === 0, 'novo: sem erro');
@@ -112,12 +114,15 @@ function abrir(url, opcoes = {}) {
   const a = abrir(BASE, { preparar });
   ok(a.doc.getElementById('nomeLista').textContent === 'Lista de Maria',
      'reabrir pelo link simples cai na lista própria');
-  ok(a.doc.querySelectorAll('li.item').length === 53, 'lista própria renderiza');
+  ok(a.doc.querySelectorAll('li.item').length === 0, 'lista própria abre em branco');
+  ok(/em branco/.test(a.doc.getElementById('lista').textContent),
+     'lista em branco explica como adicionar');
   a.clicar(a.doc.getElementById('btnCompartilhar'));
   ok(a.doc.getElementById('cLink').value === BASE + '?sala=' + sala,
      'compartilhar própria gera link com código');
   const b = abrir(BASE + '?sala=' + sala);
-  ok(b.doc.querySelectorAll('li.item').length === 53, 'link compartilhado abre a lista');
+  ok(b.doc.querySelectorAll('li.item').length === 0,
+     'link compartilhado de lista nova abre em branco, não com a base da família');
   ok(b.erros.length === 0 && a.erros.length === 0, 'própria/compartilhada: sem erro');
 }
 
@@ -164,6 +169,70 @@ function abrir(url, opcoes = {}) {
   ok(doc.querySelector('li.item').classList.contains('pego'),
      'estado incompleto: toque marca');
   ok(erros.length === 0, 'estado incompleto: sem erro');
+}
+
+
+/* Adicionar categoriza sozinho; correção com um toque é aprendida */
+{
+  const sala = 'maria-x7k2p9q4ab';
+  const preparar = w => w.localStorage.setItem('compraDoMes.listas.v1', JSON.stringify({
+    atual: sala,
+    listas: [{ sala, nome: 'Lista de Maria', tipo: 'propria', ultimaVez: 1 }]
+  }));
+  const { w, doc, erros, clicar } = abrir(BASE, { preparar });
+  const adicionar = nome => {
+    clicar(doc.getElementById('btnAdicionar'));
+    const campo = doc.getElementById('aNome');
+    campo.value = nome;
+    campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const dica = doc.getElementById('aDicaCategoria').textContent;
+    clicar(doc.getElementById('aSalvar'));
+    return dica;
+  };
+  ok(/Hortifruti/.test(adicionar('Banana')), 'adicionar: banana mostra Hortifruti sozinho');
+  ok(/Limpeza/.test(adicionar('Detergente')), 'adicionar: detergente mostra Limpeza sozinho');
+  ok(/Geladeira/.test(adicionar('Leite')), 'adicionar: leite mostra Geladeira sozinho');
+  ok(/Outros/.test(adicionar('Produto misterioso')), 'adicionar: desconhecido mostra Outros');
+  const secoes = [...doc.querySelectorAll('h2.secao')].map(h => h.textContent);
+  ok(secoes.includes('Hortifruti') && secoes.includes('Limpeza') &&
+     secoes.includes('Geladeira') && secoes.includes('Outros'),
+     'itens caem nas seções certas na tela: ' + secoes.join(','));
+  // Corrigir com um toque no editar e o site aprende
+  const li = [...doc.querySelectorAll('li.item')]
+    .find(el => /Produto misterioso/.test(el.textContent));
+  clicar(li.querySelector('button[data-acao="editar"]'));
+  clicar(doc.querySelector('#fCategorias [data-categoria="Limpeza"]'));
+  clicar(doc.getElementById('fCancelar'));
+  ok(/Limpeza/.test(adicionar('Produto misterioso')),
+     'correção aprendida: próximo igual já nasce em Limpeza');
+  ok(erros.length === 0, 'categorização: sem erro');
+}
+
+/* Isolamento na tela: cada link mostra só a própria lista */
+{
+  const estadoCom = nome => JSON.stringify({
+    versao: 1, atualizadoEm: 1, base: [], historico: [], extrasStats: {},
+    sugestoesIgnoradas: {}, categoriasAprendidas: {},
+    atual: { mes: '2026-12', itens: [{ id: 'i1', baseId: null, nome, secao: 'Outros',
+      qtd: '1', marca: '', pego: false, temCasa: false, preco: null, extra: true }] }
+  });
+  const preparar = w => {
+    w.localStorage.setItem('compraDoMes.v1.maria-abc', estadoCom('Item da Maria'));
+    w.localStorage.setItem('compraDoMes.v1.joao-xyz', estadoCom('Item do Joao'));
+  };
+  const a = abrir(BASE + '?sala=maria-abc', { preparar });
+  ok(/Item da Maria/.test(a.doc.getElementById('lista').textContent) &&
+     !/Item do Joao/.test(a.doc.body.textContent),
+     'link da Maria não mostra item do João');
+  const b = abrir(BASE + '?sala=joao-xyz', { preparar });
+  ok(/Item do Joao/.test(b.doc.getElementById('lista').textContent) &&
+     !/Item da Maria/.test(b.doc.body.textContent),
+     'link do João não mostra item da Maria');
+  const inicio = abrir(BASE);
+  ok(!/Maria|Joao|família-correa/.test(inicio.doc.getElementById('inicio').textContent),
+     'tela inicial não lista listas de outras pessoas');
+  ok(a.erros.length === 0 && b.erros.length === 0 && inicio.erros.length === 0,
+     'isolamento: sem erro');
 }
 
 console.log('OK — ' + n + ' verificações de página passaram');

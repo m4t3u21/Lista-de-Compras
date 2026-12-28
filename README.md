@@ -13,9 +13,11 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
   nada; depois disso, o link simples também abre direto nela naquele
   celular. Quem já usava antes continua caindo direto.
 - **Pessoa nova:** abre o link simples num aparelho sem lista salva e vê
-  **"Minha lista"** (digita só o nome, a lista é criada e fica salva
-  naquele celular — reabrir cai direto nela) ou **"Entrar numa lista"**
-  (pede o link de compartilhamento pra quem já tem a lista).
+  **"Minha lista"** (digita só o nome; a lista nasce **em branco**, só
+  dela, e fica salva naquele celular — reabrir cai direto nela) ou
+  **"Entrar numa lista"** (pede o link de compartilhamento pra quem já
+  tem a lista). Cada lista é isolada: quem entra pelo link dela não vê
+  a lista de outra pessoa, e a tela inicial não lista listas de ninguém.
 - **Compartilhar:** botão **"Compartilhar esta lista"** dentro da lista
   manda o link pronto (WhatsApp ou copiar). Quem toca entra na mesma
   lista, sem digitar código.
@@ -25,12 +27,17 @@ grandes, feito pro pai do Mateus (60 anos) usar no mercado junto com ele.
 
 ## Como funciona
 
-- A lista nasce pronta todo mês com os 53 itens da casa (Estocáveis, Geladeira, Hortifruti).
+- A lista da família nasce pronta todo mês com os 53 itens da casa
+  (Estocáveis, Geladeira, Hortifruti). Lista nova de outra pessoa nasce
+  **em branco**: ela adiciona o que quiser.
 - Antes de sair: tocar em **"Já tem em casa"** no que ainda tem.
 - No mercado: tocar no item quando pegar — risca igual papel.
 - **Preço e quantidade** (botão em cada item): anotar quanto custou no total, a
   quantidade e a marca preferida. Tudo opcional.
-- **Adicionar item**: extras fora da lista, com sugestões rápidas.
+- **Adicionar item**: é só escrever o nome — o site categoriza sozinho em
+  **Hortifruti, Estocáveis, Limpeza ou Geladeira** (desconhecido cai em
+  Outros). Dá pra corrigir a categoria com um toque, e o site aprende a
+  correção naquela lista.
 - **Terminar a compra**: resumo com total gasto, o que faltou e comparação com o
   mês passado. Ao guardar, a lista do mês seguinte já nasce pronta.
 - O site **aprende**: marca anotada uma vez volta no mês seguinte; item sobrando

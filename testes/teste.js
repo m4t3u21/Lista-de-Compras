@@ -181,4 +181,67 @@ ok(C.sugestoes(quebrado).length === 0 && C.progresso(quebrado).total === 1, 'est
 ok(C.normalizarEstado(null, Date.now()).atual.itens.length === 53, 'estado nulo vira lista nova');
 ok(C.normalizarEstado({ lixo: true }, Date.now()).atual.itens.length === 53, 'estado inválido vira lista nova');
 
+
+// ===== Lista em branco + categorização automática + isolamento =====
+const branco = C.estadoInicial(Date.now(), { emBranco: true });
+ok(branco.base.length === 0 && branco.atual.itens.length === 0, 'lista nova nasce em branco');
+ok(C.estadoInicial(Date.now()).atual.itens.length === 53, 'família continua com os 53 itens');
+ok(C.normalizarEstado(null, Date.now(), { emBranco: true }).atual.itens.length === 0,
+   'aparelho novo em lista própria não ganha a base da família');
+ok(C.normalizarEstado(null, Date.now()).atual.itens.length === 53,
+   'família sem estado continua nascendo com a base');
+
+const casos = [
+  ['Banana','Hortifruti'],['bananas','Hortifruti'],['Tomate','Hortifruti'],
+  ['tomates','Hortifruti'],['Cebola roxa','Hortifruti'],['Limões','Hortifruti'],
+  ['Ovos','Hortifruti'],['Alface','Hortifruti'],['Cenoura','Hortifruti'],
+  ['Arroz','Estocáveis'],['Feijão preto','Estocáveis'],['Café','Estocáveis'],
+  ['acucar','Estocáveis'],['Açúcar','Estocáveis'],['Molho de tomate','Estocáveis'],
+  ['Leite em pó','Estocáveis'],['Leite condensado','Estocáveis'],['Creme de leite','Estocáveis'],
+  ['Batata palha','Estocáveis'],['Pão de forma','Estocáveis'],['Suco de laranja','Estocáveis'],
+  ['Sabão em pó','Limpeza'],['Detergente','Limpeza'],['Papel higiênico','Limpeza'],
+  ['Água sanitária','Limpeza'],['Shampoo','Limpeza'],['Álcool gel','Limpeza'],
+  ['Vinagre de álcool','Limpeza'],['Sacos de lixo','Limpeza'],
+  ['Leite','Geladeira'],['Queijo mussarela','Geladeira'],['Peito de frango','Geladeira'],
+  ['Carne moída','Geladeira'],['Iogurte','Geladeira'],['Batata congelada','Geladeira'],
+  ['Massa de pastel','Geladeira'],['Presunto','Geladeira'],
+  ['Batata','Hortifruti'],['Vinagre','Estocáveis'],
+  ['Produto misterioso','Outros'],['Ração de cachorro','Outros'],['','Outros']
+];
+for (const [nome, secao] of casos)
+  ok(C.categorizarItem(nome) === secao, 'categoriza ' + nome + ' -> ' + secao);
+
+// Adicionar é só o nome; correção manual é aprendida naquela lista
+const listaA = C.estadoInicial(Date.now(), { emBranco: true });
+ok(C.adicionarItem(listaA, { nome: 'Banana', qtd: '1 dúzia' }).secao === 'Hortifruti',
+   'adicionar banana vai pra Hortifruti sozinho');
+ok(C.adicionarItem(listaA, { nome: 'Detergente' }).secao === 'Limpeza',
+   'adicionar detergente vai pra Limpeza sozinho');
+const misterioso = C.adicionarItem(listaA, { nome: 'Produto misterioso' });
+ok(misterioso.secao === 'Outros', 'desconhecido cai em Outros');
+C.aprenderCategoria(listaA, 'Produto misterioso', 'Limpeza');
+ok(C.adicionarItem(listaA, { nome: 'produto misterioso' }).secao === 'Limpeza',
+   'correção aprendida vale na próxima vez');
+const manual = C.adicionarItem(listaA, { nome: 'Banana da terra', secao: 'Geladeira' });
+ok(manual.secao === 'Geladeira' &&
+   C.categorizarItem('Banana da terra', listaA.categoriasAprendidas) === 'Geladeira',
+   'escolha manual no adicionar também é aprendida');
+
+// Isolamento: itens e aprendizado de uma lista não aparecem na outra
+const listaB = C.estadoInicial(Date.now(), { emBranco: true });
+ok(listaB.atual.itens.length === 0, 'outra lista continua vazia');
+ok(C.categorizarItem('Produto misterioso', listaB.categoriasAprendidas) === 'Outros',
+   'aprendizado de categoria não vaza pra outra lista');
+const aparelho2 = {};
+aparelho2[C.chaveLocal('maria-abc', FAMILIA)] = JSON.stringify(listaA);
+aparelho2[C.chaveLocal('joao-xyz', FAMILIA)] = JSON.stringify(listaB);
+ok(JSON.parse(aparelho2['compraDoMes.v1.maria-abc']).atual.itens.length === 5 &&
+   JSON.parse(aparelho2['compraDoMes.v1.joao-xyz']).atual.itens.length === 0,
+   'mesmo celular guarda listas em branco sem misturar');
+ok(C.chaveLocal('maria-abc', FAMILIA) !== C.chaveLocal('joao-xyz', FAMILIA),
+   'cada lista tem chave local própria');
+// Mês seguinte da lista em branco não ganha a base da família
+C.terminarCompra(listaB, Date.now());
+ok(listaB.atual.itens.length === 0 && listaB.base.length === 0,
+   'virar o mês em lista vazia continua em branco');
 console.log('OK — ' + n + ' verificações passaram');
