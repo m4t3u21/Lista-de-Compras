@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d34">
+<title>Compra do Mês</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --verde:#0b5d34; --verde-claro:#e3f2e7; --verde-medio:#128a4c;
+    --texto:#14201a; --cinza:#5b6b62; --linha:#dde7df; --fundo:#f7faf7;
+    --vermelho:#b3261e; --amarelo:#fff6d8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--fundo); color:var(--texto); font-size:20px; line-height:1.35}
+  .wrap{max-width:580px; margin:0 auto; padding:14px 14px 150px}
+  header h1{margin:6px 0 2px; font-size:40px; color:var(--verde); letter-spacing:-.5px}
+  .mes{color:var(--cinza); font-size:19px; margin-bottom:12px; text-transform:capitalize}
+  .cartao{background:#fff; border:1px solid var(--linha); border-radius:18px;
+          box-shadow:0 2px 10px rgba(11,93,52,.08); padding:16px 18px; display:flex; gap:16px}
+  .cartao .lado{flex:1}
+  .cartao .lado + .lado{border-left:1px solid var(--linha); padding-left:16px}
+  .rotulo{color:var(--cinza); font-size:17px}
+  .valor{font-size:36px; font-weight:800; color:var(--verde); line-height:1.15}
+  .barra{height:10px; background:#e4ede6; border-radius:99px; margin-top:8px; overflow:hidden}
+  .barra i{display:block; height:100%; width:0; background:var(--verde-medio); border-radius:99px; transition:width .3s}
+  .atalhos{display:flex; gap:8px; margin:14px 0 4px; position:sticky; top:0; z-index:5;
+           background:var(--fundo); padding:8px 0}
+  .atalhos button{flex:1; min-height:52px; font-size:18px; font-weight:700; color:var(--verde);
+           background:#fff; border:2px solid var(--verde); border-radius:14px; cursor:pointer}
+  .atalhos button:active{background:var(--verde-claro)}
+  h2.secao{background:var(--verde-claro); color:var(--verde); font-size:28px; margin:20px 0 0;
+           padding:12px 16px; border-radius:14px 14px 0 0; scroll-margin-top:76px}
+  ul.itens{list-style:none; margin:0; padding:0; background:#fff; border:1px solid var(--linha);
+           border-top:none; border-radius:0 0 14px 14px; overflow:hidden}
+  li.item{display:flex; align-items:center; gap:12px; padding:12px 14px; min-height:72px;
+          border-top:1px solid var(--linha); cursor:pointer; user-select:none}
+  li.item:first-child{border-top:none}
+  li.item:active{background:#f0f7f1}
+  .caixa{flex:0 0 auto; width:38px; height:38px; border:3px solid var(--verde); border-radius:9px;
+         display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900;
+         color:#fff; background:#fff}
+  li.pego .caixa{background:var(--verde)}
+  li.pego .nome, li.pego .qtd{text-decoration:line-through; color:#8aa294}
+  li.temcasa{opacity:.55}
+  li.temcasa .nome{text-decoration:none}
+  .meio{flex:1; min-width:0}
+  .nome{font-size:23px; font-weight:600; overflow-wrap:anywhere}
+  .detalhe{font-size:16px; color:var(--cinza); margin-top:1px}
+  .direita{text-align:right; flex:0 0 auto}
+  .qtd{font-size:23px; font-weight:700; color:var(--verde)}
+  .preco{font-size:17px; color:var(--cinza); margin-top:1px}
+  .preco.tem{color:var(--texto); font-weight:700}
+  .mini{display:flex; gap:8px; margin-top:8px}
+  .mini button{min-height:44px; padding:6px 14px; font-size:17px; font-weight:700; border-radius:11px;
+        border:2px solid var(--linha); background:#fff; color:var(--verde); cursor:pointer}
+  .mini button.ligado{background:var(--amarelo); border-color:#e3c95c; color:#6b5600}
+  .sugestoes{background:var(--amarelo); border:1px solid #e8d98a; border-radius:16px; padding:14px 16px; margin-top:16px}
+  .sugestoes h3{margin:0 0 8px; font-size:21px; color:#6b5600}
+  .sugestao{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid #eee0a8}
+  .sugestao:first-of-type{border-top:none}
+  .sugestao p{flex:1; margin:0; font-size:19px}
+  .sugestao button{min-height:50px; padding:8px 16px; font-size:18px; font-weight:800; border-radius:12px; cursor:pointer}
+  .btn-sim{background:var(--verde); color:#fff; border:none}
+  .btn-nao{background:#fff; color:var(--cinza); border:2px solid var(--linha)}
+  .rodape{position:fixed; left:0; right:0; bottom:0; z-index:10;
+          background:linear-gradient(transparent, var(--fundo) 26%); padding:22px 14px calc(14px + env(safe-area-inset-bottom))}
+  .rodape .interno{max-width:580px; margin:0 auto; display:flex; flex-direction:column; gap:10px}
+  .btn-grande{min-height:68px; font-size:25px; font-weight:800; border-radius:16px; cursor:pointer; width:100%}
+  .btn-adicionar{background:var(--verde); color:#fff; border:none; box-shadow:0 4px 14px rgba(11,93,52,.35)}
+  .btn-terminar{background:#fff; color:var(--verde); border:3px solid var(--verde)}
+  .fundo-modal{position:fixed; inset:0; background:rgba(10,30,18,.55); z-index:20; display:none;
+        align-items:flex-end; justify-content:center}
+  .fundo-modal.aberto{display:flex}
+  .modal{background:#fff; width:100%; max-width:580px; max-height:92dvh; overflow:auto;
+         border-radius:22px 22px 0 0; padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+  .modal h3{margin:0 0 14px; font-size:27px; color:var(--verde)}
+  .modal label{display:block; font-size:18px; font-weight:700; color:var(--cinza); margin:16px 0 6px}
+  .modal input, .modal select{width:100%; min-height:60px; font-size:23px; padding:10px 14px;
+        border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto)}
+  .modal .acoes{display:flex; gap:10px; margin-top:22px}
+  .modal .acoes button{flex:1; min-height:64px; font-size:22px; font-weight:800; border-radius:15px; cursor:pointer}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+  .chips button{min-height:50px; padding:8px 16px; font-size:19px; font-weight:700; border-radius:99px;
+        border:2px solid var(--verde); background:var(--verde-claro); color:var(--verde); cursor:pointer}
+  .resumo-linha{display:flex; justify-content:space-between; gap:14px; padding:11px 0;
+        border-top:1px solid var(--linha); font-size:20px}
+  .resumo-linha b{color:var(--verde)}
+  .faltou{color:var(--vermelho)}
+  .aviso{position:fixed; left:50%; transform:translateX(-50%); bottom:170px; z-index:30;
+        background:#173d27; color:#fff; font-size:19px; font-weight:700; padding:14px 20px;
+        border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.3); display:none; max-width:92vw; text-align:center}
+  .sync{margin-top:26px; background:#fff; border:1px solid var(--linha); border-radius:16px; padding:16px 18px}
+  .sync h3{margin:0 0 6px; font-size:22px; color:var(--verde)}
+  .sync p{margin:6px 0; font-size:18px; color:var(--cinza)}
+  .sync ol{margin:8px 0 4px; padding-left:24px; font-size:18px; color:var(--texto)}
+  .sync li{margin:7px 0}
+  .historico{margin-top:16px}
+  .vazio{padding:22px 16px; color:var(--cinza); font-size:19px; background:#fff;
+         border:1px solid var(--linha); border-top:none; border-radius:0 0 14px 14px}
+  @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Compra do Mês</h1>
+    <div class="mes" id="mes"></div>
+    <div class="cartao">
+      <div class="lado">
+        <div class="rotulo">Total até agora</div>
+        <div class="valor" id="total">R$ 0,00</div>
+      </div>
+      <div class="lado">
+        <div class="rotulo">Progresso</div>
+        <div class="valor" id="progresso">0 de 53 itens</div>
+        <div class="barra"><i id="barra"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="sugestoes"></div>
+
+  <nav class="atalhos" aria-label="Ir para a seção">
+    <button type="button" data-ir="Estocáveis">Estocáveis</button>
+    <button type="button" data-ir="Geladeira">Geladeira</button>
+    <button type="button" data-ir="Hortifruti">Hortifruti</button>
+  </nav>
+
+  <main id="lista"></main>
+
+  <section class="sync" id="sync"></section>
+  <section class="historico" id="historico"></section>
+</div>
+
+<div class="rodape"><div class="interno">
+  <button class="btn-grande btn-adicionar" id="btnAdicionar" type="button">+ Adicionar item</button>
+  <button class="btn-grande btn-terminar" id="btnTerminar" type="button">Terminar a compra</button>
+</div></div>
+
+<div class="fundo-modal" id="fundoModal"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="aviso" id="aviso"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+'use strict';
+/* ================= Lógica pura (testável) ================= */
+const CompraMes = (() => {
+  const SECOES = ['Estocáveis', 'Geladeira', 'Hortifruti'];
+  const BASE_INICIAL = [
+    // Estocáveis (25)
+    ['Arroz','10kg'],['Feijão','1kg'],['Macarrão','2'],['Farinha de trigo','1kg'],
+    ['Açúcar','3kg'],['Café','1'],['Nescau','1'],['Leite em pó','1'],['Óleo','4'],
+    ['Molho de tomate','4'],['Milho em conserva','4'],['Ervilha','1'],['Azeitona','2'],
+    ['Maionese','1'],['Ketchup','1'],['Mostarda','1'],['Biscoitos','a gosto'],
+    ['Pipoca','1'],['Amendoim','a gosto'],['Creme de leite','3'],['Leite condensado','3'],
+    ['Suco','2'],['Batata palha','2 grandes'],['Pão de forma','2'],['Pão de saquinho','1'],
+    // Geladeira (16)
+    ['Manteiga','1'],['Margarina','1kg'],['Requeijão','1 grande'],['Queijo mussarela','500g'],
+    ['Queijo ralado','2'],['Iogurte','10'],['Carne pra assar','1kg'],['Carne moída','2kg'],
+    ['Peito de frango','5'],['Linguiça','2'],['Carne suína','2'],['Bacon','1'],
+    ['Salsicha','1 pct'],['Hambúrguer','1 pct'],['Nuggets','1 pct'],['Batata congelada','1 pct'],
+    // Hortifruti (12)
+    ['Ovos','2 cartelas'],['Banana','a gosto'],['Maçã','a gosto'],['Uva','a gosto'],
+    ['Abacaxi','a gosto'],['Manga','a gosto'],['Tomate','a gosto'],['Cebola','a gosto'],
+    ['Cenoura','a gosto'],['Beterraba','a gosto'],['Batata','a gosto'],['Alho','a gosto']
+  ].map(([nome, qtd], i) => ({
+    id: 'b' + i, nome, qtd,
+    secao: i < 25 ? SECOES[0] : (i < 41 ? SECOES[1] : SECOES[2]),
+    marca: '', sobraSeguida: 0, aumentaSeguida: 0, ultimosPrecos: []
+  }));
+
+  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho',
+                 'agosto','setembro','outubro','novembro','dezembro'];
+  const chaveMes = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  function nomeMes(chave) {
+    const [a, m] = String(chave).split('-').map(Number);
+    return (MESES[m - 1] || '') + ' de ' + a;
+  }
+  function mesSeguinte(chave) {
+    let [a, m] = String(chave).split('-').map(Number);
+    m++; if (m > 12) { m = 1; a++; }
+    return a + '-' + String(m).padStart(2, '0');
+  }
+  const numeroQtd = qtd => {
+    const m = String(qtd || '').replace(',', '.').match(/^\s*(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : null;
+  };
+  const restoQtd = qtd => String(qtd || '').replace(/^\s*\d+(?:[.,]\d+)?\s*/, '');
+  const formatarQtd = (num, resto) =>
+    (Number.isInteger(num) ? String(num) : String(num).replace('.', ',')) + (resto ? ' ' + resto : '');
+  const normalizar = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const dinheiro = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const lerPreco = s => {
+    if (s === null || s === undefined || s === '') return null;
+    const v = parseFloat(String(s).replace(/[R$\s.]/g, '').replace(',', '.'));
+    return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
+  };
+
+  let seq = 0;
+  const novoId = p => p + Date.now().toString(36) + (seq++).toString(36);
+
+  function itensDaBase(base) {
+    return base.map(b => ({
+      id: novoId('i'), baseId: b.id, nome: b.nome, secao: b.secao, qtd: b.qtd,
+      marca: b.marca || '', pego: false, temCasa: false, preco: null, extra: false
+    }));
+  }
+  function estadoInicial(agora) {
+    const base = JSON.parse(JSON.stringify(BASE_INICIAL));
+    return {
+      versao: 1, atualizadoEm: agora, base,
+      atual: { mes: chaveMes(new Date(agora)), itens: itensDaBase(base) },
+      historico: [], extrasStats: {}, sugestoesIgnoradas: {}
+    };
+  }
+  const totalAtual = estado =>
+    estado.atual.itens.reduce((s, i) => s + (i.pego && i.preco ? i.preco : 0), 0);
+  function progresso(estado) {
+    const validos = estado.atual.itens.filter(i => !i.temCasa);
+    return { pegos: validos.filter(i => i.pego).length, total: validos.length };
+  }
+  const faltou = estado =>
+    estado.atual.itens.filter(i => !i.pego && !i.temCasa).map(i => i.nome);
+
+  /* Fecha o mês: arquiva, aprende marca/preço/quantidade e monta a lista nova. */
+  function terminarCompra(estado, agora) {
+    const itens = estado.atual.itens;
+    const registro = {
+      mes: estado.atual.mes, total: totalAtual(estado),
+      pegos: itens.filter(i => i.pego).length,
+      faltou: faltou(estado), terminadoEm: agora
+    };
+    for (const item of itens) {
+      if (item.extra) {
+        if (item.pego) {
+          const chave = normalizar(item.nome);
+          const st = estado.extrasStats[chave] ||
+            { nome: item.nome, secao: item.secao, qtd: item.qtd, marca: item.marca || '', vezes: 0 };
+          st.vezes++; st.qtd = item.qtd; st.marca = item.marca || st.marca;
+          estado.extrasStats[chave] = st;
+        }
+        continue;
+      }
+      const b = estado.base.find(x => x.id === item.baseId);
+      if (!b) continue;
+      if (item.marca) b.marca = item.marca;
+      if (item.pego && item.preco) {
+        b.ultimosPrecos.push({ mes: estado.atual.mes, preco: item.preco });
+        b.ultimosPrecos = b.ultimosPrecos.slice(-6);
+      }
+      b.sobraSeguida = item.temCasa ? (b.sobraSeguida || 0) + 1 : 0;
+      const qAtual = numeroQtd(item.qtd), qBase = numeroQtd(b.qtd);
+      b.aumentaSeguida = (item.pego && qAtual !== null && qBase !== null && qAtual > qBase)
+        ? (b.aumentaSeguida || 0) + 1 : 0;
+      if (item.pego && qAtual !== null && qBase !== null && qAtual > qBase) b.qtdAumentada = item.qtd;
+    }
+    estado.historico.push(registro);
+    estado.atual = { mes: mesSeguinte(estado.atual.mes), itens: itensDaBase(estado.base) };
+    estado.atualizadoEm = agora;
+    return registro;
+  }
+
+  /* Sugestões de aprendizado: sobrando, aumentando, extra repetido. */
+  function sugestoes(estado) {
+    const lista = [];
+    for (const b of estado.base) {
+      const q = numeroQtd(b.qtd);
+      if ((b.sobraSeguida || 0) >= 2 && q !== null && q > 1) {
+        const passo = q >= 10 ? 2 : 1;
+        const nova = formatarQtd(Math.max(1, q - passo), restoQtd(b.qtd));
+        lista.push({ tipo: 'diminuir', baseId: b.id, novaQtd: nova,
+          texto: b.nome + ' sobrou 2 meses seguidos. Diminuir de ' + b.qtd + ' para ' + nova + '?' });
+      } else if ((b.aumentaSeguida || 0) >= 2 && b.qtdAumentada) {
+        lista.push({ tipo: 'aumentar', baseId: b.id, novaQtd: b.qtdAumentada,
+          texto: 'Vocês compraram ' + b.nome + ' a mais 2 meses seguidos. Deixar ' +
+                 b.qtdAumentada + ' na lista todo mês?' });
+      }
+    }
+    for (const [chave, st] of Object.entries(estado.extrasStats)) {
+      if (st.vezes >= 2 && !estado.base.some(b => normalizar(b.nome) === chave)) {
+        lista.push({ tipo: 'extra', chave,
+          texto: st.nome + ' entrou na compra ' + st.vezes + ' vezes. Colocar na lista de todo mês?' });
+      }
+    }
+    return lista.filter(s => !estado.sugestoesIgnoradas[s.tipo + ':' + (s.baseId || s.chave)]);
+  }
+  function aceitarSugestao(estado, s) {
+    if (s.tipo === 'extra') {
+      const st = estado.extrasStats[s.chave];
+      if (!st) return;
+      const novo = { id: novoId('b'), nome: st.nome, qtd: st.qtd, secao: st.secao,
+                     marca: st.marca || '', sobraSeguida: 0, aumentaSeguida: 0, ultimosPrecos: [] };
+      estado.base.push(novo);
+      if (!estado.atual.itens.some(i => normalizar(i.nome) === s.chave)) {
+        estado.atual.itens.push({ id: novoId('i'), baseId: novo.id, nome: novo.nome,
+          secao: novo.secao, qtd: novo.qtd, marca: novo.marca,
+          pego: false, temCasa: false, preco: null, extra: false });
+      }
+      delete estado.extrasStats[s.chave];
+    } else {
+      const b = estado.base.find(x => x.id === s.baseId);
+      if (!b) return;
+      b.qtd = s.novaQtd; b.sobraSeguida = 0; b.aumentaSeguida = 0; delete b.qtdAumentada;
+      const item = estado.atual.itens.find(i => i.baseId === b.id && !i.pego);
+      if (item) item.qtd = s.novaQtd;
+    }
+  }
+  function ignorarSugestao(estado, s) {
+    estado.sugestoesIgnoradas[s.tipo + ':' + (s.baseId || s.chave)] = Date.now();
+    if (s.tipo === 'extra' && estado.extrasStats[s.chave]) estado.extrasStats[s.chave].vezes = 0;
+    const b = estado.base.find(x => x.id === s.baseId);
+    if (b) { b.sobraSeguida = 0; b.aumentaSeguida = 0; }
+  }
+  const estadoIntocado = estado =>
+    estado.historico.length === 0 &&
+    estado.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco && !i.extra);
+
+  return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
+           formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
+           estadoInicial, totalAtual, progresso, faltou, terminarCompra,
+           sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
+</script>
+<script>
+'use strict';
+/* ================= Tela ================= */
+const CHAVE = 'compraDoMes.v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let estado;
+try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { estado = null; }
+if (!estado || !estado.atual || !Array.isArray(estado.base)) {
+  estado = CompraMes.estadoInicial(Date.now());
+}
+let aparelhoId = localStorage.getItem('compraDoMes.aparelho');
+if (!aparelhoId) {
+  aparelhoId = CompraMes.novoId('cel');
+  localStorage.setItem('compraDoMes.aparelho', aparelhoId);
+}
+
+let timerSync = null;
+function salvar(veioDeFora) {
+  if (!veioDeFora) estado.atualizadoEm = Date.now();
+  try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
+  if (!veioDeFora && window.__syncEnviar) {
+    clearTimeout(timerSync);
+    timerSync = setTimeout(() => window.__syncEnviar(estado, aparelhoId), 700);
+  }
+}
+
+let timerAviso = null;
+function avisar(texto) {
+  const a = $('aviso');
+  a.textContent = texto; a.style.display = 'block';
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(() => { a.style.display = 'none'; }, 2600);
+}
+
+function ultimoPreco(item) {
+  const b = estado.base.find(x => x.id === item.baseId);
+  if (!b || !b.ultimosPrecos.length) return null;
+  return b.ultimosPrecos[b.ultimosPrecos.length - 1];
+}
+
+function desenhar() {
+  $('mes').textContent = CompraMes.nomeMes(estado.atual.mes);
+  $('total').textContent = CompraMes.dinheiro(CompraMes.totalAtual(estado));
+  const p = CompraMes.progresso(estado);
+  $('progresso').textContent = p.pegos + ' de ' + p.total + ' itens';
+  $('barra').style.width = (p.total ? Math.round(p.pegos / p.total * 100) : 0) + '%';
+
+  const sugs = CompraMes.sugestoes(estado);
+  $('sugestoes').innerHTML = sugs.length ? '<div class="sugestoes"><h3>Sugestões pra lista</h3>' +
+    sugs.map((s, i) => '<div class="sugestao"><p>' + esc(s.texto) + '</p>' +
+      '<button class="btn-sim" data-sug-sim="' + i + '">Sim</button>' +
+      '<button class="btn-nao" data-sug-nao="' + i + '">Não</button></div>').join('') +
+    '</div>' : '';
+  document.querySelectorAll('[data-sug-sim]').forEach(b => b.onclick = () => {
+    CompraMes.aceitarSugestao(estado, sugs[Number(b.dataset.sugSim)]);
+    salvar(); desenhar(); avisar('Pronto, lista ajustada.');
+  });
+  document.querySelectorAll('[data-sug-nao]').forEach(b => b.onclick = () => {
+    CompraMes.ignorarSugestao(estado, sugs[Number(b.dataset.sugNao)]);
+    salvar(); desenhar();
+  });
+
+  let html = '';
+  for (const secao of CompraMes.SECOES) {
+    const itens = estado.atual.itens.filter(i => i.secao === secao);
+    html += '<h2 class="secao" id="secao-' + esc(secao) + '">' + esc(secao) + '</h2>';
+    if (!itens.length) { html += '<div class="vazio">Nada aqui por enquanto.</div>'; continue; }
+    html += '<ul class="itens">' + itens.map(item => {
+      const up = !item.preco ? ultimoPreco(item) : null;
+      const detalhe = [item.marca, item.temCasa ? 'já tem em casa' : '',
+        up ? 'mês passado ' + CompraMes.dinheiro(up.preco) : ''].filter(Boolean).join(' · ');
+      return '<li class="item' + (item.pego ? ' pego' : '') + (item.temCasa ? ' temcasa' : '') +
+        '" data-item="' + item.id + '">' +
+        '<div class="caixa">' + (item.pego ? '✓' : '') + '</div>' +
+        '<div class="meio"><div class="nome">' + esc(item.nome) + '</div>' +
+        (detalhe ? '<div class="detalhe">' + esc(detalhe) + '</div>' : '') +
+        '<div class="mini">' +
+          '<button type="button" data-acao="casa" class="' + (item.temCasa ? 'ligado' : '') + '">Já tem em casa</button>' +
+          '<button type="button" data-acao="editar">Preço e quantidade</button>' +
+        '</div></div>' +
+        '<div class="direita"><div class="qtd">' + esc(item.qtd) + '</div>' +
+        '<div class="preco' + (item.preco ? ' tem' : '') + '">' +
+          (item.preco ? CompraMes.dinheiro(item.preco) : 'sem preço') + '</div></div></li>';
+    }).join('') + '</ul>';
+  }
+  $('lista').innerHTML = html;
+
+  document.querySelectorAll('li.item').forEach(li => {
+    const item = estado.atual.itens.find(i => i.id === li.dataset.item);
+    li.addEventListener('click', ev => {
+      const botao = ev.target.closest('button[data-acao]');
+      if (botao) {
+        ev.stopPropagation();
+        if (botao.dataset.acao === 'casa') {
+          item.temCasa = !item.temCasa;
+          if (item.temCasa) item.pego = false;
+          salvar(); desenhar();
+        } else abrirEditar(item);
+        return;
+      }
+      if (item.temCasa) { avisar(item.nome + ' já tem em casa. Toque em "Já tem em casa" pra voltar pra lista.'); return; }
+      item.pego = !item.pego;
+      salvar(); desenhar();
+    });
+  });
+
+  desenharSync();
+  desenharHistorico();
+}
+
+function desenharHistorico() {
+  const h = estado.historico.slice(-4).reverse();
+  $('historico').innerHTML = h.length ? '<div class="sync"><h3>Compras passadas</h3>' +
+    h.map(r => '<div class="resumo-linha"><span>' + esc(CompraMes.nomeMes(r.mes)) +
+      '</span><b>' + CompraMes.dinheiro(r.total) + '</b></div>').join('') + '</div>' : '';
+}
+
+function abrirModal(html) {
+  $('modal').innerHTML = html;
+  $('fundoModal').classList.add('aberto');
+}
+function fecharModal() { $('fundoModal').classList.remove('aberto'); }
+$('fundoModal').addEventListener('click', ev => { if (ev.target === $('fundoModal')) fecharModal(); });
+
+function abrirEditar(item) {
+  const up = ultimoPreco(item);
+  abrirModal('<h3>' + esc(item.nome) + '</h3>' +
+    '<label>Quantidade</label><input id="fQtd" value="' + esc(item.qtd) + '">' +
+    '<label>Marca (se tiver preferência)</label><input id="fMarca" value="' + esc(item.marca || '') +
+      '" placeholder="Ex.: Pilão">' +
+    '<label>Quanto custou no total? (pode deixar vazio)</label>' +
+    '<input id="fPreco" inputmode="decimal" placeholder="Ex.: 18,90" value="' +
+      (item.preco ? String(item.preco).replace('.', ',') : '') + '">' +
+    (up ? '<p style="color:var(--cinza);font-size:18px">Último preço anotado: ' +
+      CompraMes.dinheiro(up.preco) + ' em ' + esc(CompraMes.nomeMes(up.mes)) + '.</p>' : '') +
+    '<div class="acoes"><button class="btn-nao" id="fCancelar">Voltar</button>' +
+    '<button class="btn-sim" id="fSalvar">Salvar</button></div>' +
+    '<div class="acoes"><button class="btn-nao" id="fTirar" style="color:var(--vermelho)">Tirar da lista deste mês</button></div>');
+  $('fCancelar').onclick = fecharModal;
+  $('fSalvar').onclick = () => {
+    item.qtd = $('fQtd').value.trim() || item.qtd;
+    item.marca = $('fMarca').value.trim();
+    item.preco = CompraMes.lerPreco($('fPreco').value);
+    if (item.preco && !item.temCasa) item.pego = true;
+    salvar(); fecharModal(); desenhar();
+  };
+  $('fTirar').onclick = () => {
+    estado.atual.itens = estado.atual.itens.filter(i => i.id !== item.id);
+    salvar(); fecharModal(); desenhar(); avisar(item.nome + ' saiu da lista deste mês.');
+  };
+}
+
+const EXTRAS_COMUNS = ['Leite', 'Pão francês', 'Presunto', 'Farinha de mandioca', 'Azeite',
+  'Vinagre', 'Tempero', 'Chocolate', 'Sorvete', 'Frango inteiro'];
+$('btnAdicionar').onclick = () => {
+  const recentes = Object.values(estado.extrasStats).map(s => s.nome)
+    .filter(n => !estado.atual.itens.some(i => CompraMes.normalizar(i.nome) === CompraMes.normalizar(n)));
+  const chips = [...new Set([...recentes, ...EXTRAS_COMUNS])]
+    .filter(n => !estado.atual.itens.some(i => CompraMes.normalizar(i.nome) === CompraMes.normalizar(n)))
+    .slice(0, 10);
+  abrirModal('<h3>Adicionar item</h3>' +
+    '<label>Nome do item</label><input id="aNome" placeholder="Ex.: Leite">' +
+    (chips.length ? '<div class="chips">' + chips.map(c =>
+      '<button type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') +
+    '<label>Quantidade</label><input id="aQtd" value="1">' +
+    '<label>Marca (se tiver preferência)</label><input id="aMarca" placeholder="Pode deixar vazio">' +
+    '<label>Onde entra?</label><select id="aSecao">' +
+      CompraMes.SECOES.map(s => '<option>' + s + '</option>').join('') + '</select>' +
+    '<div class="acoes"><button class="btn-nao" id="aCancelar">Voltar</button>' +
+    '<button class="btn-sim" id="aSalvar">Adicionar</button></div>');
+  document.querySelectorAll('[data-chip]').forEach(b =>
+    b.onclick = () => { $('aNome').value = b.dataset.chip; });
+  $('aCancelar').onclick = fecharModal;
+  $('aSalvar').onclick = () => {
+    const nome = $('aNome').value.trim();
+    if (!nome) { avisar('Escreve o nome do item primeiro.'); return; }
+    estado.atual.itens.push({ id: CompraMes.novoId('i'), baseId: null, nome,
+      secao: $('aSecao').value, qtd: $('aQtd').value.trim() || '1',
+      marca: $('aMarca').value.trim(), pego: false, temCasa: false, preco: null, extra: true });
+    salvar(); fecharModal(); desenhar();
+    avisar(nome + ' entrou na lista.');
+    document.getElementById('secao-' + $('aSecao')?.value)?.scrollIntoView({ behavior: 'smooth' });
+  };
+};
+
+$('btnTerminar').onclick = () => {
+  const p = CompraMes.progresso(estado);
+  const faltou = CompraMes.faltou(estado);
+  const total = CompraMes.totalAtual(estado);
+  const anterior = estado.historico[estado.historico.length - 1];
+  let comparacao = '';
+  if (anterior && anterior.total > 0) {
+    const dif = total - anterior.total;
+    comparacao = '<div class="resumo-linha"><span>Mês passado (' +
+      esc(CompraMes.nomeMes(anterior.mes)) + ')</span><b>' + CompraMes.dinheiro(anterior.total) + '</b></div>' +
+      '<div class="resumo-linha"><span>Diferença</span><b>' +
+      (dif === 0 ? 'igual' : (dif > 0 ? '+' : '−') + ' ' + CompraMes.dinheiro(Math.abs(dif))) + '</b></div>';
+  }
+  abrirModal('<h3>Resumo da compra</h3>' +
+    '<div class="resumo-linha"><span>Total gasto</span><b>' + CompraMes.dinheiro(total) + '</b></div>' +
+    '<div class="resumo-linha"><span>Itens pegos</span><b>' + p.pegos + ' de ' + p.total + '</b></div>' +
+    comparacao +
+    (faltou.length
+      ? '<p class="faltou" style="font-size:20px"><b>Faltou comprar:</b> ' + esc(faltou.join(', ')) + '</p>'
+      : '<p style="font-size:20px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
+    '<p style="color:var(--cinza);font-size:18px">Ao guardar, a lista do mês que vem já nasce pronta, ' +
+    'com as marcas e quantidades aprendidas.</p>' +
+    '<div class="acoes"><button class="btn-nao" id="tVoltar">Ainda não</button>' +
+    '<button class="btn-sim" id="tGuardar">Guardar e começar o mês novo</button></div>');
+  $('tVoltar').onclick = fecharModal;
+  $('tGuardar').onclick = () => {
+    CompraMes.terminarCompra(estado, Date.now());
+    salvar(); fecharModal(); desenhar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    avisar('Compra guardada. Lista de ' + CompraMes.nomeMes(estado.atual.mes) + ' pronta.');
+  };
+};
+
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () =>
+  document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView({ behavior: 'smooth' }));
+
+/* ================= Sincronia (Firebase, opcional) ================= */
+function desenharSync() {
+  const ligado = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
+  $('sync').innerHTML = '<h3>Dois celulares na mesma lista</h3>' + (ligado
+    ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular.</p>'
+    : '<p>Sincronia <b>desligada</b> por enquanto — a lista funciona normal neste aparelho. ' +
+      'Pra ligar os dois celulares, o Mateus cria uma vez o projeto gratuito do Firebase:</p>' +
+      '<ol><li>Entrar em <b>console.firebase.google.com</b> com a conta Google.</li>' +
+      '<li>Criar projeto chamado <b>compra-do-mes</b> (pode desligar o Analytics).</li>' +
+      '<li>No menu, abrir <b>Realtime Database</b> e criar o banco no modo de teste.</li>' +
+      '<li>Em <b>Configurações do projeto</b>, adicionar um app da Web e copiar as chaves.</li>' +
+      '<li>Mandar as chaves pro Muse colar no site. Pronto — liga sozinho nos dois celulares, sem senha.</li></ol>');
+}
+
+(function ligarSync() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.databaseURL) return;
+  const sala = cfg.sala || 'familia';
+  const carregar = src => new Promise((ok, erro) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro;
+    document.head.appendChild(s);
+  });
+  Promise.all([
+    carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'),
+    carregar('https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js')
+  ]).then(() => {
+    firebase.initializeApp(cfg);
+    const ref = firebase.database().ref('salas/' + sala);
+    let primeiro = true;
+    window.__syncEnviar = (est, aparelho) =>
+      ref.set({ estado: est, aparelho, atualizadoEm: est.atualizadoEm }).catch(() => {});
+    ref.on('value', snap => {
+      const remoto = snap.val();
+      if (!remoto || !remoto.estado) {
+        if (primeiro) window.__syncEnviar(estado, aparelhoId);
+        primeiro = false; return;
+      }
+      primeiro = false;
+      if (remoto.aparelho === aparelhoId) return;
+      const adotar = CompraMes.estadoIntocado(estado) ||
+        (remoto.atualizadoEm || 0) > (estado.atualizadoEm || 0);
+      if (adotar && remoto.estado.atual && Array.isArray(remoto.estado.base)) {
+        estado = remoto.estado;
+        salvar(true); desenhar();
+        avisar('Lista atualizada pelo outro celular.');
+      }
+    }, () => {});
+  }).catch(() => { /* sem internet ou CDN fora: segue só no aparelho */ });
+})();
+
+salvar(true);
+desenhar();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
