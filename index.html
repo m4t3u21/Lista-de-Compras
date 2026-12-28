@@ -321,17 +321,33 @@ const CompraMes = (() => {
     estado.historico.length === 0 &&
     estado.atual.itens.every(i => !i.pego && !i.temCasa && !i.preco && !i.extra);
 
+  // Listas separadas por link: ?sala=xxxx abre outra lista; sem código
+  // (ou código inválido), cai na sala padrão da família. Código só com
+  // letras, números, hífen e sublinhado — nada de caminho estranho.
+  function resolverSala(busca, padrao) {
+    let codigo = null;
+    try { codigo = new URLSearchParams(busca || '').get('sala'); } catch (e) {}
+    if (codigo && /^[A-Za-z0-9_-]{1,64}$/.test(codigo)) return codigo;
+    return padrao || 'familia';
+  }
+  // Estado local separado por sala; a da família mantém a chave antiga.
+  const chaveLocal = (sala, padrao) =>
+    sala === (padrao || 'familia') ? 'compraDoMes.v1' : 'compraDoMes.v1.' + sala;
+
   return { SECOES, BASE_INICIAL, chaveMes, nomeMes, mesSeguinte, numeroQtd, restoQtd,
            formatarQtd, normalizar, dinheiro, lerPreco, novoId, itensDaBase,
            estadoInicial, totalAtual, progresso, faltou, terminarCompra,
-           sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado };
+           sugestoes, aceitarSugestao, ignorarSugestao, estadoIntocado,
+           resolverSala, chaveLocal };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CompraMes;
 </script>
 <script>
 'use strict';
 /* ================= Tela ================= */
-const CHAVE = 'compraDoMes.v1';
+const SALA_PADRAO = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.sala) || 'familia';
+const SALA = CompraMes.resolverSala(location.search, SALA_PADRAO);
+const CHAVE = CompraMes.chaveLocal(SALA, SALA_PADRAO);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,7 +572,8 @@ document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () =>
 function desenharSync() {
   const ligado = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
   $('sync').innerHTML = '<h3>Dois celulares na mesma lista</h3>' + (ligado
-    ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular.</p>'
+    ? '<p>Sincronia <b>ligada</b>. O que um marca, aparece no outro celular.' +
+      (SALA !== SALA_PADRAO ? ' Esta é uma lista separada, aberta pelo link com código.' : '') + '</p>'
     : '<p>Sincronia <b>desligada</b> por enquanto — a lista funciona normal neste aparelho. ' +
       'Pra ligar os dois celulares, o Mateus cria uma vez o projeto gratuito do Firebase:</p>' +
       '<ol><li>Entrar em <b>console.firebase.google.com</b> com a conta Google.</li>' +
@@ -569,7 +586,7 @@ function desenharSync() {
 (function ligarSync() {
   const cfg = window.FIREBASE_CONFIG;
   if (!cfg || !cfg.apiKey || !cfg.databaseURL) return;
-  const sala = cfg.sala || 'familia';
+  const sala = SALA;
   const carregar = src => new Promise((ok, erro) => {
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro;
     document.head.appendChild(s);
