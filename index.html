@@ -21,67 +21,67 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
   body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-       background:var(--fundo); color:var(--texto); font-size:20px; line-height:1.35}
+       background:var(--fundo); color:var(--texto); font-size:16px; line-height:1.35}
   .wrap{max-width:580px; margin:0 auto; padding:14px 14px 270px}
-  header h1{margin:6px 0 2px; font-size:40px; color:var(--verde); letter-spacing:-.5px}
-  .mes{color:var(--cinza); font-size:19px; margin-bottom:12px; text-transform:capitalize}
+  header h1{margin:6px 0 2px; font-size:33px; color:var(--verde); letter-spacing:-.5px}
+  .mes{color:var(--cinza); font-size:16px; margin-bottom:12px; text-transform:capitalize}
   .cartao{background:#fff; border:1px solid var(--linha); border-radius:18px;
           box-shadow:0 2px 10px rgba(11,93,52,.08); padding:16px 18px; display:flex; gap:16px}
   .cartao .lado{flex:1}
   .cartao .lado + .lado{border-left:1px solid var(--linha); padding-left:16px}
-  .rotulo{color:var(--cinza); font-size:17px}
-  .valor{font-size:36px; font-weight:800; color:var(--verde); line-height:1.15}
+  .rotulo{color:var(--cinza); font-size:14px}
+  .valor{font-size:30px; font-weight:800; color:var(--verde); line-height:1.15}
   .barra{height:10px; background:#e4ede6; border-radius:99px; margin-top:8px; overflow:hidden}
   .barra i{display:block; height:100%; width:0; background:var(--verde-medio); border-radius:99px; transition:width .3s}
-  .atalhos{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; position:sticky; top:0; z-index:5;
+  .atalhos{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px; position:sticky; top:66px; z-index:5;
            background:var(--fundo); padding:8px 0}
-  .atalhos button{flex:1 1 30%; min-height:52px; font-size:18px; font-weight:700; color:var(--verde);
+  .atalhos button{flex:1 1 30%; min-height:46px; font-size:15px; font-weight:700; color:var(--verde);
            background:#fff; border:2px solid var(--verde); border-radius:14px; cursor:pointer}
   .atalhos button:active{background:var(--verde-claro)}
-  h2.secao{background:var(--verde-claro); color:var(--verde); font-size:28px; margin:20px 0 0;
-           padding:12px 16px; border-radius:14px 14px 0 0; scroll-margin-top:76px}
+  h2.secao{background:var(--verde-claro); color:var(--verde); font-size:23px; margin:20px 0 0;
+           padding:12px 16px; border-radius:14px 14px 0 0; scroll-margin-top:128px}
   ul.itens{list-style:none; margin:0; padding:0; background:#fff; border:1px solid var(--linha);
            border-top:none; border-radius:0 0 14px 14px; overflow:hidden}
-  li.item{display:grid; grid-template-columns:38px minmax(0,1fr) auto;
+  li.item{display:grid; grid-template-columns:34px minmax(0,1fr) auto;
           column-gap:12px; row-gap:10px; align-items:start;
-          padding:14px; min-height:72px;
+          padding:12px; min-height:63px;
           border-top:1px solid var(--linha); cursor:pointer; user-select:none}
   li.item:first-child{border-top:none}
   li.item:active{background:#f0f7f1}
-  .caixa{grid-column:1; grid-row:1; width:38px; height:38px; border:3px solid var(--verde); border-radius:9px;
-         display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900;
+  .caixa{grid-column:1; grid-row:1; width:34px; height:34px; border:3px solid var(--verde); border-radius:9px;
+         display:flex; align-items:center; justify-content:center; font-size:23px; font-weight:900;
          color:#fff; background:#fff}
   li.pego .caixa{background:var(--verde)}
   li.pego .nome, li.pego .qtd{text-decoration:line-through; color:#8aa294}
   li.temcasa{opacity:.55}
   li.temcasa .nome{text-decoration:none}
   .meio{grid-column:2; grid-row:1; min-width:0}
-  .nome{font-size:23px; font-weight:600; line-height:1.2; overflow-wrap:anywhere}
-  .detalhe{font-size:16px; color:var(--cinza); margin-top:2px; overflow-wrap:anywhere}
+  .nome{font-size:18px; font-weight:600; line-height:1.2; overflow-wrap:anywhere}
+  .detalhe{font-size:14px; color:var(--cinza); margin-top:2px; overflow-wrap:anywhere}
   .direita{grid-column:3; grid-row:1; text-align:right; min-width:64px; max-width:104px}
-  .qtd{font-size:23px; font-weight:700; color:var(--verde); line-height:1.2;
+  .qtd{font-size:18px; font-weight:700; color:var(--verde); line-height:1.2;
        overflow-wrap:anywhere}
-  .preco{font-size:17px; color:var(--cinza); margin-top:2px; line-height:1.2;
+  .preco{font-size:14px; color:var(--cinza); margin-top:2px; line-height:1.2;
          overflow-wrap:anywhere}
   .preco.tem{color:var(--texto); font-weight:700}
   .mini{grid-column:1 / -1; grid-row:2; display:flex; flex-wrap:wrap; gap:8px}
-  .mini button{flex:1 1 132px; min-width:0; min-height:52px; padding:8px 12px;
-        font-size:17px; line-height:1.2; font-weight:700; border-radius:11px;
+  .mini button{flex:1 1 132px; min-width:0; min-height:46px; padding:8px 12px;
+        font-size:14px; line-height:1.2; font-weight:700; border-radius:11px;
         border:2px solid var(--linha); background:#fff; color:var(--verde); cursor:pointer}
   .mini button.ligado{background:var(--amarelo); border-color:#e3c95c; color:#6b5600}
   .sugestoes{background:var(--amarelo); border:1px solid #e8d98a; border-radius:16px; padding:14px 16px; margin-top:16px}
-  .sugestoes h3{margin:0 0 8px; font-size:21px; color:#6b5600}
+  .sugestoes h3{margin:0 0 8px; font-size:17px; color:#6b5600}
   .sugestao{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid #eee0a8}
   .sugestao:first-of-type{border-top:none}
-  .sugestao p{flex:1; margin:0; font-size:19px}
-  .sugestao button{min-height:50px; padding:8px 16px; font-size:18px; font-weight:800; border-radius:12px; cursor:pointer}
+  .sugestao p{flex:1; margin:0; font-size:16px}
+  .sugestao button{min-height:44px; padding:8px 16px; font-size:15px; font-weight:800; border-radius:12px; cursor:pointer}
   .btn-sim{background:var(--verde); color:#fff; border:none}
   .btn-nao{background:#fff; color:var(--cinza); border:2px solid var(--linha)}
   .rodape{position:fixed; left:0; right:0; bottom:0; z-index:10; pointer-events:none;
           background:linear-gradient(transparent, var(--fundo) 26%); padding:22px 14px calc(14px + env(safe-area-inset-bottom))}
   .rodape .interno{max-width:580px; margin:0 auto; display:flex; flex-direction:column; gap:10px}
   .rodape button{pointer-events:auto}
-  .btn-grande{min-height:68px; font-size:25px; font-weight:800; border-radius:16px; cursor:pointer; width:100%}
+  .btn-grande{min-height:60px; font-size:20px; font-weight:800; border-radius:16px; cursor:pointer; width:100%}
   .btn-adicionar{background:var(--verde); color:#fff; border:none; box-shadow:0 4px 14px rgba(11,93,52,.35)}
   .btn-terminar{background:#fff; color:var(--verde); border:3px solid var(--verde)}
   .fundo-modal{position:fixed; inset:0; background:rgba(10,30,18,.55); z-index:20; display:none;
@@ -89,92 +89,92 @@
   .fundo-modal.aberto{display:flex}
   .modal{background:#fff; width:100%; max-width:580px; max-height:92dvh; overflow:auto;
          border-radius:22px 22px 0 0; padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
-  .modal h3{margin:0 0 14px; font-size:27px; color:var(--verde)}
-  .modal label{display:block; font-size:18px; font-weight:700; color:var(--cinza); margin:16px 0 6px}
-  .modal input, .modal select{width:100%; min-height:60px; font-size:23px; padding:10px 14px;
+  .modal h3{margin:0 0 14px; font-size:22px; color:var(--verde)}
+  .modal label{display:block; font-size:15px; font-weight:700; color:var(--cinza); margin:16px 0 6px}
+  .modal input, .modal select{width:100%; min-height:53px; font-size:18px; padding:10px 14px;
         border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto)}
   .modal .acoes{display:flex; gap:10px; margin-top:22px}
-  .modal .acoes button{flex:1; min-height:64px; font-size:22px; font-weight:800; border-radius:15px; cursor:pointer}
+  .modal .acoes button{flex:1; min-height:56px; font-size:18px; font-weight:800; border-radius:15px; cursor:pointer}
   .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
-  .chips button{min-height:50px; padding:8px 16px; font-size:19px; font-weight:700; border-radius:99px;
+  .chips button{min-height:44px; padding:8px 16px; font-size:16px; font-weight:700; border-radius:99px;
         border:2px solid var(--verde); background:var(--verde-claro); color:var(--verde); cursor:pointer}
   .categorias{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
-  .categorias button{flex:1 1 30%; min-height:56px; padding:8px 10px; font-size:19px; font-weight:800;
+  .categorias button{flex:1 1 30%; min-height:49px; padding:8px 10px; font-size:16px; font-weight:800;
         border-radius:14px; border:2px solid var(--linha); background:#fff; color:var(--cinza); cursor:pointer}
   .categorias button.escolhida{border-color:var(--verde); background:var(--verde); color:#fff}
-  .dica-categoria{font-size:19px; color:var(--verde); font-weight:700; margin:8px 0 0}
+  .dica-categoria{font-size:16px; color:var(--verde); font-weight:700; margin:8px 0 0}
   .lista-vazia{background:#fff; border:1px solid var(--linha); border-radius:16px; padding:26px 20px;
-        margin-top:18px; font-size:22px; text-align:center; color:var(--cinza)}
+        margin-top:18px; font-size:18px; text-align:center; color:var(--cinza)}
   .lista-vazia b{color:var(--verde)}
   .resumo-linha{display:flex; justify-content:space-between; gap:14px; padding:11px 0;
-        border-top:1px solid var(--linha); font-size:20px}
+        border-top:1px solid var(--linha); font-size:16px}
   .resumo-linha b{color:var(--verde)}
   .faltou{color:var(--vermelho)}
   .aviso{pointer-events:none; position:fixed; left:50%; transform:translateX(-50%); bottom:170px; z-index:30;
-        background:#173d27; color:#fff; font-size:19px; font-weight:700; padding:14px 20px;
+        background:#173d27; color:#fff; font-size:16px; font-weight:700; padding:14px 20px;
         border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.3); display:none; max-width:92vw; text-align:center}
   .sync{margin-top:26px; background:#fff; border:1px solid var(--linha); border-radius:16px; padding:16px 18px}
-  .sync h3{margin:0 0 6px; font-size:22px; color:var(--verde)}
-  .sync p{margin:6px 0; font-size:18px; color:var(--cinza)}
-  .sync ol{margin:8px 0 4px; padding-left:24px; font-size:18px; color:var(--texto)}
+  .sync h3{margin:0 0 6px; font-size:18px; color:var(--verde)}
+  .sync p{margin:6px 0; font-size:15px; color:var(--cinza)}
+  .sync ol{margin:8px 0 4px; padding-left:24px; font-size:15px; color:var(--texto)}
   .sync li{margin:7px 0}
   .historico{margin-top:16px}
-  .vazio{padding:22px 16px; color:var(--cinza); font-size:19px; background:#fff;
+  .vazio{padding:22px 16px; color:var(--cinza); font-size:16px; background:#fff;
          border:1px solid var(--linha); border-top:none; border-radius:0 0 14px 14px}
-  .nome-lista{font-size:22px; font-weight:800; color:var(--verde); margin-top:2px}
-  .btn-compartilhar{width:100%; min-height:58px; margin-top:12px; font-size:21px; font-weight:800;
+  .nome-lista{font-size:18px; font-weight:800; color:var(--verde); margin-top:2px}
+  .btn-compartilhar{width:100%; min-height:51px; margin-top:12px; font-size:17px; font-weight:800;
         color:var(--verde); background:#fff; border:3px solid var(--verde); border-radius:15px; cursor:pointer}
   .btn-compartilhar:active{background:var(--verde-claro)}
   .inicio{display:none; padding-top:28px}
   body.escolha .inicio{display:block}
   body.escolha .app, body.escolha .rodape{display:none}
-  .inicio h1{margin:6px 0 8px; font-size:44px; color:var(--verde); letter-spacing:-.5px}
-  .inicio-sub{font-size:22px; color:var(--cinza); margin:0 0 26px}
+  .inicio h1{margin:6px 0 8px; font-size:36px; color:var(--verde); letter-spacing:-.5px}
+  .inicio-sub{font-size:18px; color:var(--cinza); margin:0 0 26px}
   .inicio .btn-grande{margin-top:14px}
   .painel-inicio{background:#fff; border:1px solid var(--linha); border-radius:18px;
         box-shadow:0 2px 10px rgba(11,93,52,.08); padding:18px; margin-top:14px}
-  .painel-inicio label{display:block; font-size:19px; font-weight:700; color:var(--cinza); margin-bottom:6px}
-  .painel-inicio input{width:100%; min-height:62px; font-size:24px; padding:10px 14px;
+  .painel-inicio label{display:block; font-size:16px; font-weight:700; color:var(--cinza); margin-bottom:6px}
+  .painel-inicio input{width:100%; min-height:55px; font-size:20px; padding:10px 14px;
         border:2px solid var(--linha); border-radius:13px; color:var(--texto)}
-  .painel-inicio p{font-size:20px; margin:6px 0}
-  .btn-discreto{display:block; margin:30px auto 0; min-height:52px; padding:10px 18px; font-size:19px;
+  .painel-inicio p{font-size:16px; margin:6px 0}
+  .btn-discreto{display:block; margin:30px auto 0; min-height:46px; padding:10px 18px; font-size:16px;
         font-weight:700; color:var(--cinza); background:none; border:none; text-decoration:underline; cursor:pointer}
   .rotulo-listas{font-weight:700; color:var(--texto) !important}
-  .listas-celular button, .btn-trocar{display:block; width:100%; min-height:56px; margin-top:10px;
-        font-size:20px; font-weight:800; color:var(--verde); background:#fff;
+  .listas-celular button, .btn-trocar{display:block; width:100%; min-height:49px; margin-top:10px;
+        font-size:16px; font-weight:800; color:var(--verde); background:#fff;
         border:2px solid var(--verde); border-radius:14px; cursor:pointer; padding:10px 14px}
   .listas-celular button[disabled]{background:var(--verde-claro); cursor:default; opacity:1}
   .btn-trocar{border-color:var(--linha)}
-  .campo-senha{font-size:36px !important; letter-spacing:14px; text-align:center; font-weight:800}
-  .msg-form{display:none; font-size:20px; font-weight:700; color:var(--vermelho); margin:14px 0 0}
+  .campo-senha{font-size:30px !important; letter-spacing:14px; text-align:center; font-weight:800}
+  .msg-form{display:none; font-size:16px; font-weight:700; color:var(--vermelho); margin:14px 0 0}
   .msg-form.visivel{display:block}
-  .modal textarea{width:100%; min-height:150px; font-size:20px; padding:12px 14px;
+  .modal textarea{width:100%; min-height:132px; font-size:16px; padding:12px 14px;
         border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto);
         font-family:inherit; resize:vertical}
-  .btn-mercado{width:100%; min-height:68px; margin-top:12px; font-size:26px; font-weight:800;
+  .btn-mercado{width:100%; min-height:60px; margin-top:12px; font-size:21px; font-weight:800;
         color:#fff; background:var(--verde); border:none; border-radius:16px; cursor:pointer;
         box-shadow:0 4px 14px rgba(11,93,52,.35)}
   .btn-mercado:active{background:var(--verde-medio)}
   .mercado-status{background:var(--verde); color:#fff; border-radius:16px; padding:16px 18px;
-        margin-top:14px; font-size:26px; font-weight:800; text-align:center}
-  .mercado-status .sub{font-size:19px; font-weight:600; opacity:.92; margin-top:2px}
-  .btn-desfazer{width:100%; min-height:60px; margin-top:12px; font-size:22px; font-weight:800;
+        margin-top:14px; font-size:21px; font-weight:800; text-align:center}
+  .mercado-status .sub{font-size:16px; font-weight:600; opacity:.92; margin-top:2px}
+  .btn-desfazer{width:100%; min-height:53px; margin-top:12px; font-size:18px; font-weight:800;
         color:var(--verde); background:#fff; border:3px solid var(--verde); border-radius:15px; cursor:pointer}
   body.mercado #btnCompartilhar, body.mercado .atalhos, body.mercado #sugestoes,
   body.mercado .sync, body.mercado .historico{display:none !important}
-  body.mercado li.item{min-height:84px}
-  body.mercado .nome{font-size:26px}
+  body.mercado li.item{min-height:74px}
+  body.mercado .nome{font-size:21px}
   .foto-grande{display:flex; justify-content:center; padding:10px 0 4px}
   .foto-grande svg, .foto-grande img{width:min(300px,80vw); height:min(300px,80vw);
         border-radius:18px; background:var(--verde-claro); object-fit:cover}
   .aviso-preco{display:none; background:var(--amarelo); border:1px solid #e8d98a; color:#6b5600;
-        font-size:20px; font-weight:700; border-radius:13px; padding:12px 14px; margin-top:12px}
+        font-size:16px; font-weight:700; border-radius:13px; padding:12px 14px; margin-top:12px}
   .aviso-preco.visivel{display:block}
   .orcamento{margin-top:12px; background:#fff; border:1px solid var(--linha);
         border-radius:16px; padding:14px 16px}
   .orcamento-topo{display:flex; justify-content:space-between; gap:12px; align-items:flex-start}
-  .orcamento h3{margin:0; font-size:21px; color:var(--verde)}
-  .orcamento p{margin:4px 0 0; font-size:19px; color:var(--cinza)}
+  .orcamento h3{margin:0; font-size:17px; color:var(--verde)}
+  .orcamento p{margin:4px 0 0; font-size:16px; color:var(--cinza)}
   .orcamento p b{color:var(--texto)}
   .orcamento .barra{height:14px; margin-top:12px}
   .orcamento.perto{border-color:#e3c95c; background:#fffdf0}
@@ -182,28 +182,42 @@
   .orcamento.estourou{border-color:#e5a09c; background:#fff7f6}
   .orcamento.estourou .barra i{background:var(--vermelho)}
   .orcamento.estourou p b{color:var(--vermelho)}
-  .btn-orcamento{flex:0 0 auto; min-height:48px; padding:8px 14px; font-size:18px;
+  .btn-orcamento{flex:0 0 auto; min-height:44px; padding:8px 14px; font-size:15px;
         font-weight:800; color:var(--verde); background:#fff; border:2px solid var(--linha);
         border-radius:12px; cursor:pointer}
-  .btn-orcamento-opcional{display:block; margin:10px auto 0; min-height:48px; padding:8px 14px;
-        font-size:18px; font-weight:700; color:var(--cinza); background:none; border:none;
+  .btn-orcamento-opcional{display:block; margin:10px auto 0; min-height:44px; padding:8px 14px;
+        font-size:15px; font-weight:700; color:var(--cinza); background:none; border:none;
         text-decoration:underline; cursor:pointer}
   body.mercado .btn-orcamento, body.mercado .btn-orcamento-opcional{display:none !important}
   .selo-faltou{display:inline-block; margin-top:5px; padding:3px 9px; border-radius:99px;
         background:var(--amarelo); border:1px solid #e3c95c; color:#6b5600;
-        font-size:16px; font-weight:800}
+        font-size:14px; font-weight:800}
   li.faltou-passado{box-shadow:inset 5px 0 0 #e3c95c}
-  .grafico{display:flex; align-items:flex-end; gap:10px; min-height:190px;
+  .grafico{display:flex; align-items:flex-end; gap:10px; min-height:167px;
         padding:18px 2px 0; border-bottom:2px solid var(--linha)}
   .grafico-coluna{flex:1 1 0; min-width:0; display:flex; flex-direction:column;
         align-items:center; justify-content:flex-end; gap:7px}
-  .grafico-valor{font-size:15px; font-weight:800; color:var(--verde); text-align:center;
+  .grafico-valor{font-size:14px; font-weight:800; color:var(--verde); text-align:center;
         overflow-wrap:anywhere}
   .grafico-barra{width:min(54px,82%); min-height:4px; background:var(--verde-medio);
         border-radius:9px 9px 0 0}
-  .grafico-mes{font-size:15px; color:var(--cinza); text-align:center; text-transform:capitalize}
-  .grafico-tendencia{font-size:19px; font-weight:700; color:var(--texto); margin:12px 0 0}
-  @media (max-width:380px){ .valor{font-size:30px} header h1{font-size:34px} .nome,.qtd{font-size:21px} }
+  .grafico-mes{font-size:14px; color:var(--cinza); text-align:center; text-transform:capitalize}
+  .grafico-tendencia{font-size:16px; font-weight:700; color:var(--texto); margin:12px 0 0}
+  @media (max-width:380px){ .valor{font-size:25px} header h1{font-size:28px} .nome,.qtd{font-size:17px} }
+
+  .busca{position:sticky; top:0; z-index:6; background:var(--fundo);
+         padding:10px 0 6px; margin-top:8px}
+  .busca-caixa{display:flex; align-items:center; gap:8px; background:#fff;
+         border:2px solid var(--linha); border-radius:13px; padding:0 6px 0 12px}
+  .busca-caixa:focus-within{border-color:var(--verde)}
+  .busca-caixa svg{flex:0 0 auto; color:var(--cinza)}
+  .busca input{flex:1; min-width:0; min-height:48px; border:none; outline:none;
+         font-size:17px; background:transparent; color:var(--texto)}
+  .busca-limpar{flex:0 0 auto; width:44px; height:44px; border:none; border-radius:10px;
+         background:var(--verde-claro); color:var(--verde); font-size:20px;
+         font-weight:800; cursor:pointer; line-height:1}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden;
+         clip:rect(0 0 0 0); white-space:nowrap}
 </style>
 </head>
 <body>
@@ -262,6 +276,17 @@
   </header>
 
   <div id="sugestoes"></div>
+
+  <div class="busca" id="busca">
+    <label class="sr-only" for="campoBusca">Pesquisar um item da lista</label>
+    <div class="busca-caixa">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="campoBusca" type="search" autocomplete="off" enterkeyhint="search"
+             placeholder="Pesquisar um item... ex.: café">
+      <button class="busca-limpar" id="btnLimparBusca" type="button"
+              aria-label="Limpar pesquisa" hidden>&times;</button>
+    </div>
+  </div>
 
   <nav class="atalhos" id="atalhos" aria-label="Ir para a seção"></nav>
 
@@ -892,6 +917,15 @@ const CompraMes = (() => {
   /* ===== Modo mercado, foto, aviso de preço e resumo ===== */
   const itensFaltando = estado =>
     estado.atual.itens.filter(i => !i.pego && !i.temCasa);
+  // Pesquisa da lista: ignora acento e maiúscula, cada palavra digitada
+  // precisa aparecer no nome, na marca ou na seção ("cafe pilao" acha).
+  function correspondePesquisa(item, termo) {
+    const palavras = normalizar(termo).split(/\s+/).filter(Boolean);
+    if (!palavras.length) return true;
+    const texto = normalizar([item && item.nome, item && item.marca,
+      item && item.secao].filter(Boolean).join(' '));
+    return palavras.every(p => texto.includes(p));
+  }
   // Foto anexada pela pessoa: já vem comprimida da tela. O teto aqui
   // protege o Firebase gratuito e o aparelho de foto gigante sincronizada.
   const fotoValida = foto =>
@@ -1123,7 +1157,7 @@ const CompraMes = (() => {
            registrarLista, registroDeChaves, linkCompartilhar,
            textoCompartilhar, nomeDaLista, normalizarNomeAcesso, senhaValida,
            salaPorNomeSenha, ehNomeFamilia, salaDeAcesso, esperaTentativas,
-           textoCompartilharSenha, itensFaltando, fotoValida, avisoPreco,
+           textoCompartilharSenha, itensFaltando, correspondePesquisa, fotoValida, avisoPreco,
            textoResumoCompra, tipoIlustracao, planoFoto, escolherFotoWiki,
            escolherFotoOff, escolherFotoCommons };
 })();
@@ -1209,6 +1243,7 @@ if (!aparelhoId) {
 }
 
 let modoMercado = false;
+let termoPesquisa = '';
 let ultimoMarcadoId = null;
 let timerSync = null;
 function salvar(veioDeFora) {
@@ -1295,7 +1330,10 @@ function desenhar() {
     ? estado.atual.itens.find(i => i.id === ultimoMarcadoId && i.pego) : null;
   $('btnDesfazer').hidden = !ultimo;
   if (ultimo) $('btnDesfazer').textContent = 'Desfazer: ' + ultimo.nome + ' não peguei';
-  const visivel = i => !modoMercado || (!i.pego && !i.temCasa);
+  const buscando = !!termoPesquisa.trim();
+  $('sugestoes').style.display = buscando ? 'none' : '';
+  const visivel = i => (!modoMercado || (!i.pego && !i.temCasa)) &&
+    CompraMes.correspondePesquisa(i, termoPesquisa);
   const secoesComItens = CompraMes.SECOES
     .filter(secao => estado.atual.itens.some(i => i.secao === secao && visivel(i)));
   $('atalhos').innerHTML = secoesComItens.map(secao =>
@@ -1305,7 +1343,13 @@ function desenhar() {
     document.getElementById('secao-' + b.dataset.ir)?.scrollIntoView?.({ behavior: 'smooth' }));
 
   let html = '';
-  if (modoMercado && estado.atual.itens.length && !faltando.length) {
+  if (buscando && !secoesComItens.length) {
+    html = '<div class="lista-vazia">Nenhum item com <b>\u201c' +
+      esc(termoPesquisa.trim()) + '\u201d</b> na lista.' +
+      (modoMercado ? '<br>Ele pode já ter sido pego.' : '') +
+      '<br><button type="button" class="btn-compartilhar" ' +
+      'data-limpar-busca>Limpar a pesquisa</button></div>';
+  } else if (modoMercado && estado.atual.itens.length && !faltando.length) {
     html = '<div class="lista-vazia"><b>Não faltou nada.</b><br>' +
       'Tudo que estava na lista já foi pego ou já tinha em casa.</div>';
   } else if (!estado.atual.itens.length) {
@@ -1342,6 +1386,8 @@ function desenhar() {
     }).join('') + '</ul>';
   }
   $('lista').innerHTML = html;
+  document.querySelectorAll('[data-limpar-busca]').forEach(b =>
+    b.onclick = () => limparPesquisa(true));
 
   document.querySelectorAll('li.item').forEach(li => {
     const item = estado.atual.itens.find(i => i.id === li.dataset.item);
@@ -1398,13 +1444,13 @@ function desenharOrcamento() {
 function abrirOrcamento() {
   const atual = CompraMes.orcamentoValido(estado.orcamentoMensal);
   abrirModal('<h3>Orçamento do mês</h3>' +
-    '<p style="font-size:20px">É opcional. Se você definir um teto, a barra no topo ' +
+    '<p style="font-size:17px">É opcional. Se você definir um teto, a barra no topo ' +
     'mostra quanto já foi e quanto falta. Se deixar sem teto, nada muda na tela.</p>' +
     '<label>Teto do mês</label>' +
     '<input id="oTeto" inputmode="numeric" autocomplete="off" ' +
       'placeholder="Ex.: R$ 1.200,00" value="' +
       (atual ? CompraMes.dinheiro(atual) : '') + '">' +
-    '<p style="color:var(--cinza);font-size:18px;margin:6px 0 0">' +
+    '<p style="color:var(--cinza);font-size:15px;margin:6px 0 0">' +
     'Digita só os números: 120000 vira R$ 1.200,00.</p>' +
     '<p class="msg-form" id="oMsg" role="alert"></p>' +
     '<div class="acoes"><button class="btn-nao" id="oVoltar">Voltar</button>' +
@@ -1614,13 +1660,13 @@ function abrirFoto(item) {
     '<div class="foto-grande" id="fFotoGrande">' + (temFoto
       ? '<img src="' + item.foto + '" alt="Foto de ' + esc(item.nome) + '">'
       : svgIlustracao(CompraMes.tipoIlustracao(item.nome, item.secao))) + '</div>' +
-    '<p style="font-size:20px;text-align:center;margin:8px 0 0">' +
+    '<p style="font-size:17px;text-align:center;margin:8px 0 0">' +
       esc(item.qtd) + (item.marca ? ' · ' + esc(item.marca) : '') +
       ' · ' + esc(item.secao) + '</p>' +
     (temFoto
-      ? '<p style="font-size:18px;color:var(--cinza);text-align:center">Foto que você anexou. ' +
+      ? '<p style="font-size:15px;color:var(--cinza);text-align:center">Foto que você anexou. ' +
         'Ela fica salva na lista e aparece nos outros celulares.</p>'
-      : '<p id="fFotoStatus" style="font-size:18px;color:var(--cinza);text-align:center">' +
+      : '<p id="fFotoStatus" style="font-size:15px;color:var(--cinza);text-align:center">' +
         (navigator.onLine === false
           ? 'Sem internet agora: mostrando a ilustração. Pra ver a marca certa ' +
             'na prateleira, anexa uma foto do produto.'
@@ -1709,10 +1755,10 @@ function abrirEditar(item) {
     '<input id="fPreco" inputmode="numeric" autocomplete="off" ' +
       'placeholder="Ex.: R$ 18,90" value="' +
       (item.preco ? CompraMes.dinheiro(item.preco) : '') + '">' +
-    '<p style="color:var(--cinza);font-size:18px;margin:6px 0 0">' +
+    '<p style="color:var(--cinza);font-size:15px;margin:6px 0 0">' +
     'Digita só os números: 1099 vira R$ 10,99.</p>' +
     '<p class="aviso-preco" id="fAvisoPreco" role="alert"></p>' +
-    (up ? '<p style="color:var(--cinza);font-size:18px">Último preço anotado: ' +
+    (up ? '<p style="color:var(--cinza);font-size:15px">Último preço anotado: ' +
       CompraMes.dinheiro(up.preco) + ' em ' + esc(CompraMes.nomeMes(up.mes)) + '.</p>' : '') +
     '<div class="acoes"><button class="btn-nao" id="fCancelar">Voltar</button>' +
     '<button class="btn-sim" id="fSalvar">Salvar</button></div>' +
@@ -1829,14 +1875,14 @@ $('btnTerminar').onclick = () => {
     (orcamento
       ? '<div class="resumo-linha"><span>Orçamento do mês</span><b>' +
         CompraMes.dinheiro(orcamento.teto) + '</b></div>' +
-        '<p style="font-size:19px;margin:8px 0">' + esc(orcamento.texto) + '</p>'
+        '<p style="font-size:16px;margin:8px 0">' + esc(orcamento.texto) + '</p>'
       : '') +
     '<div class="resumo-linha"><span>Itens pegos</span><b>' + p.pegos + ' de ' + p.total + '</b></div>' +
     comparacao +
     (faltou.length
-      ? '<p class="faltou" style="font-size:20px"><b>Faltou comprar:</b> ' + esc(faltou.join(', ')) + '</p>'
-      : '<p style="font-size:20px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
-    '<p style="color:var(--cinza);font-size:18px">Ao guardar, começa o mês novo com os itens da lista de todo mês, ' +
+      ? '<p class="faltou" style="font-size:17px"><b>Faltou comprar:</b> ' + esc(faltou.join(', ')) + '</p>'
+      : '<p style="font-size:17px;color:var(--verde)"><b>Não faltou nada.</b></p>') +
+    '<p style="color:var(--cinza);font-size:15px">Ao guardar, começa o mês novo com os itens da lista de todo mês, ' +
     'com as marcas e quantidades aprendidas.' +
     (faltou.length ? ' O que faltou volta destacado com o selo “Faltou mês passado”.' : '') +
     '</p>' +
@@ -2061,7 +2107,7 @@ function abrirCompartilhar() {
   abrirModal('<h3>Compartilhar esta lista</h3>' +
     '<div id="cMensagem"></div>' +
     (senhaConhecida ? '' :
-      '<p style="font-size:20px">Pra outra pessoa entrar pelo nome e senha, ' +
+      '<p style="font-size:17px">Pra outra pessoa entrar pelo nome e senha, ' +
       'confirma a senha de 4 números desta lista:</p>' +
       '<label>Nome da lista</label><input id="cNome" value="' + esc(nomeAcesso) + '">' +
       '<label>Senha de 4 números</label>' +
@@ -2072,7 +2118,7 @@ function abrirCompartilhar() {
     (mostrarLinkAntigo
       ? '<div id="cLinkAntigo"><label>Link antigo desta lista</label>' +
         '<input id="cLink" readonly value="' + esc(linkAntigo) + '">' +
-        '<p style="font-size:18px;color:var(--cinza)">Quem tocar nesse link também ' +
+        '<p style="font-size:15px;color:var(--cinza)">Quem tocar nesse link também ' +
         'entra na mesma lista, sem digitar nada. Manda só pra quem vai comprar junto.</p>' +
         '<div class="acoes"><button class="btn-nao" id="cCopiarLink">Copiar link</button></div></div>'
       : '') +
@@ -2094,7 +2140,7 @@ function abrirCompartilhar() {
   const mostrarMensagem = (nome, senha) => {
     const texto = CompraMes.textoCompartilharSenha(nome, senha, linkSite);
     $('cMensagem').innerHTML =
-      '<p style="font-size:20px">Manda esta mensagem pra outra pessoa. ' +
+      '<p style="font-size:17px">Manda esta mensagem pra outra pessoa. ' +
       'Ela abre o site, toca em <b>Entrar numa lista</b> e digita o nome e a ' +
       'senha — e cai na mesma lista que você.</p>' +
       '<label>Mensagem pronta</label>' +
@@ -2139,14 +2185,14 @@ $('btnCompartilhar').onclick = abrirCompartilhar;
 
 function abrirCriarOutra() {
   abrirModal('<h3>Criar outra lista</h3>' +
-    '<p style="font-size:20px">Uma lista nova em branco, separada desta — ' +
+    '<p style="font-size:17px">Uma lista nova em branco, separada desta — ' +
     'ninguém vê a lista da outra pessoa. As outras listas deste celular ' +
     'continuam guardadas.</p>' +
     '<label>Seu nome</label><input id="nNome" autocomplete="name" placeholder="Ex.: Maria">' +
     '<label>Senha de 4 números</label>' +
     '<input class="campo-senha" id="nSenha" type="password" inputmode="numeric" ' +
     'autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">' +
-    '<p style="font-size:18px;color:var(--cinza)">Guarda bem a senha: se esquecer, ' +
+    '<p style="font-size:15px;color:var(--cinza)">Guarda bem a senha: se esquecer, ' +
     'não tem como recuperar. Não usa a senha do banco.</p>' +
     '<p class="msg-form" id="nMsg" role="alert"></p>' +
     '<button class="btn-grande btn-terminar" id="nExistente" type="button" hidden>Entrar nessa lista</button>' +
@@ -2163,7 +2209,7 @@ function abrirCriarOutra() {
 
 function abrirEntrarOutra() {
   abrirModal('<h3>Entrar em outra lista</h3>' +
-    '<p style="font-size:20px">Digita o nome e a senha de 4 números da lista. ' +
+    '<p style="font-size:17px">Digita o nome e a senha de 4 números da lista. ' +
     'As listas deste celular continuam guardadas.</p>' +
     '<label>Nome da lista</label><input id="eNome" autocomplete="off" placeholder="Ex.: Maria">' +
     '<label>Senha de 4 números</label>' +
@@ -2257,7 +2303,27 @@ function desenharSync() {
   }).catch(() => { /* sem internet ou CDN fora: segue só no aparelho */ });
 })();
 
-if (!MODO_ESCOLHA) { salvar(true); desenhar(); }
+function limparPesquisa(focar) {
+  termoPesquisa = '';
+  const campo = $('campoBusca');
+  if (campo) campo.value = '';
+  $('btnLimparBusca').hidden = true;
+  desenhar();
+  if (focar && campo) campo.focus();
+}
+if (!MODO_ESCOLHA) {
+  const campoBusca = $('campoBusca');
+  campoBusca.addEventListener('input', () => {
+    termoPesquisa = campoBusca.value;
+    $('btnLimparBusca').hidden = !termoPesquisa;
+    desenhar(); // o campo fica fora da lista redesenhada: não perde o foco
+  });
+  campoBusca.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && termoPesquisa) limparPesquisa(true);
+  });
+  $('btnLimparBusca').onclick = () => limparPesquisa(true);
+  salvar(true); desenhar();
+}
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
