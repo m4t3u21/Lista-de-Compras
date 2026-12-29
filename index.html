@@ -148,6 +148,16 @@
   .campo-senha{font-size:30px !important; letter-spacing:14px; text-align:center; font-weight:800}
   .msg-form{display:none; font-size:16px; font-weight:700; color:var(--vermelho); margin:14px 0 0}
   .msg-form.visivel{display:block}
+  button{transition:transform .08s, filter .08s}
+  button:active{transform:scale(.98); filter:brightness(.96)}
+  button[disabled]{opacity:.65}
+  input.invalido{border-color:var(--vermelho) !important; background:#fff7f6}
+  .status-sync{display:none; margin-top:12px; padding:11px 14px; border-radius:13px;
+        font-size:15px; font-weight:700; text-align:center}
+  .status-sync.visivel{display:block}
+  .status-sync.enviando{background:var(--amarelo); color:#6b5600; border:1px solid #e8d98a}
+  .status-sync.erro{background:#fff7f6; color:var(--vermelho); border:1px solid #e5a09c}
+  .status-sync.ok{background:var(--verde-claro); color:var(--verde); border:1px solid var(--linha)}
   .modal textarea{width:100%; min-height:132px; font-size:16px; padding:12px 14px;
         border:2px solid var(--linha); border-radius:13px; background:#fff; color:var(--texto);
         font-family:inherit; resize:vertical}
@@ -273,6 +283,7 @@
     <div class="mercado-status" id="mercadoStatus" hidden></div>
     <button class="btn-desfazer" id="btnDesfazer" type="button" hidden></button>
     <button class="btn-compartilhar" id="btnCompartilhar" type="button">Compartilhar esta lista</button>
+    <div class="status-sync" id="statusSync" role="status" aria-live="polite"></div>
   </header>
 
   <div id="sugestoes"></div>
@@ -1246,13 +1257,40 @@ let modoMercado = false;
 let termoPesquisa = '';
 let ultimoMarcadoId = null;
 let timerSync = null;
+let timerStatusSync = null;
+function mostrarStatusSync(tipo, texto, esconderEm) {
+  const el = $('statusSync'); if (!el) return;
+  el.className = 'status-sync visivel ' + tipo;
+  el.textContent = texto;
+  clearTimeout(timerStatusSync);
+  if (esconderEm) timerStatusSync = setTimeout(() => {
+    el.className = 'status-sync'; el.textContent = '';
+  }, esconderEm);
+}
+window.addEventListener('offline', () => mostrarStatusSync('erro',
+  'Sem internet agora. A lista continua neste celular e sincroniza quando voltar.'));
+window.addEventListener('online', () => mostrarStatusSync('ok',
+  'Internet voltou. Sincronizando a lista...', 4000));
 function salvar(veioDeFora) {
   if (MODO_ESCOLHA || !estado) return;
   if (!veioDeFora) estado.atualizadoEm = Date.now();
   try { armazenamento.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {}
   if (!veioDeFora && window.__syncEnviar) {
     clearTimeout(timerSync);
-    timerSync = setTimeout(() => window.__syncEnviar(estado, aparelhoId), 700);
+    mostrarStatusSync('enviando', 'Salvando no outro celular...');
+    timerSync = setTimeout(() => {
+      const envio = window.__syncEnviar(estado, aparelhoId);
+      const lento = setTimeout(() => mostrarStatusSync('enviando',
+        'Sincronia demorando... a lista já está salva neste celular.'), 5000);
+      Promise.resolve(envio).then(() => {
+        clearTimeout(lento);
+        mostrarStatusSync('ok', 'Lista sincronizada.', 2500);
+      }).catch(() => {
+        clearTimeout(lento);
+        mostrarStatusSync('erro',
+          'Não consegui sincronizar agora. A lista está salva neste celular; tenta de novo com internet.');
+      });
+    }, 700);
   }
 }
 
@@ -1458,11 +1496,14 @@ function abrirOrcamento() {
     (atual
       ? '<div class="acoes"><button class="btn-nao" id="oRemover" ' +
         'style="color:var(--vermelho)">Tirar o orçamento</button></div>' : ''));
-  ligarMascaraPreco($('oTeto'));
+  ligarMascaraPreco($('oTeto'), () => {
+    $('oTeto').classList.remove('invalido'); mostrarMsg($('oMsg'), '');
+  });
   $('oVoltar').onclick = fecharModal;
   $('oSalvar').onclick = () => {
     const valor = CompraMes.lerPreco($('oTeto').value);
     if (!valor || valor <= 0) {
+      $('oTeto').classList.add('invalido'); $('oTeto').focus();
       mostrarMsg($('oMsg'), 'Escreve um teto maior que zero, ou toca em voltar pra deixar sem orçamento.');
       return;
     }
@@ -1818,6 +1859,7 @@ $('btnAdicionar').onclick = () => {
     '<div class="categorias" id="aCategorias">' + CompraMes.SECOES.map(secao =>
       '<button type="button" data-categoria="' + esc(secao) + '">' + esc(secao) + '</button>').join('') +
     '</div><p class="dica-categoria" id="aDicaCategoria"></p>' +
+    '<p class="msg-form" id="aMsg" role="alert"></p>' +
     '<div class="acoes"><button class="btn-nao" id="aCancelar">Voltar</button>' +
     '<button class="btn-sim" id="aSalvar">Adicionar</button></div>');
   let categoriaEscolhida = null; // null = automática pelo nome
@@ -1834,7 +1876,10 @@ $('btnAdicionar').onclick = () => {
         ? 'Vai para ' + atual + ' (você escolheu; o site aprende).'
         : 'Vai para ' + atual + ' automaticamente.';
   };
-  $('aNome').addEventListener('input', mostrarCategoria);
+  $('aNome').addEventListener('input', () => {
+    $('aNome').classList.remove('invalido'); mostrarMsg($('aMsg'), '');
+    mostrarCategoria();
+  });
   document.querySelectorAll('#aCategorias [data-categoria]').forEach(b => b.onclick = () => {
     categoriaEscolhida = b.dataset.categoria;
     mostrarCategoria();
@@ -1845,7 +1890,11 @@ $('btnAdicionar').onclick = () => {
   $('aCancelar').onclick = fecharModal;
   $('aSalvar').onclick = () => {
     const nome = $('aNome').value.trim();
-    if (!nome) { avisar('Escreve o nome do item primeiro.'); return; }
+    if (!nome) {
+      $('aNome').classList.add('invalido');
+      mostrarMsg($('aMsg'), 'Escreve o nome do item primeiro.');
+      $('aNome').focus(); return;
+    }
     const item = CompraMes.adicionarItem(estado, {
       nome, qtd: $('aQtd').value, marca: $('aMarca').value,
       secao: categoriaEscolhida || undefined
@@ -1971,6 +2020,9 @@ function mostrarMsg(el, texto) {
   el.textContent = texto || '';
   el.classList.toggle('visivel', !!texto);
 }
+function marcarInvalido(el, invalido) {
+  if (el) el.classList.toggle('invalido', !!invalido);
+}
 function validarAcesso(nome, senha) {
   if (!CompraMes.normalizarNomeAcesso(nome))
     return 'Escreve o nome primeiro.';
@@ -2065,16 +2117,25 @@ $('btnMinhaLista').onclick = () => {
   $('formEntrarLista').hidden = true;
   if (!$('formMinhaLista').hidden) $('nomePessoa').focus();
 };
-$('btnCriarLista').onclick = () => criarLista(
-  $('nomePessoa').value, $('senhaPessoa').value,
-  { msg: $('msgCriar'), btnExistente: $('btnEntrarExistente') });
+$('btnCriarLista').onclick = async ev => {
+  const btn = ev.currentTarget, texto = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Criando...';
+  try { await criarLista($('nomePessoa').value, $('senhaPessoa').value,
+    { msg: $('msgCriar'), btnExistente: $('btnEntrarExistente') }); }
+  finally { btn.disabled = false; btn.textContent = texto; }
+};
 $('btnEntrarLista').onclick = () => {
   $('formEntrarLista').hidden = !$('formEntrarLista').hidden;
   $('formMinhaLista').hidden = true;
   if (!$('formEntrarLista').hidden) $('nomeEntrada').focus();
 };
-$('btnConfirmarEntrada').onclick = () => entrarLista(
-  $('nomeEntrada').value, $('senhaEntrada').value, { msg: $('msgEntrar') });
+$('btnConfirmarEntrada').onclick = async ev => {
+  const btn = ev.currentTarget, texto = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  try { await entrarLista($('nomeEntrada').value, $('senhaEntrada').value,
+    { msg: $('msgEntrar') }); }
+  finally { btn.disabled = false; btn.textContent = texto; }
+};
 for (const [campo, acao] of [['senhaPessoa', 'btnCriarLista'],
                              ['senhaEntrada', 'btnConfirmarEntrada']]) {
   $(campo).addEventListener('keydown', ev => {
@@ -2276,7 +2337,7 @@ function desenharSync() {
     const ref = firebase.database().ref('salas/' + sala);
     let primeiro = true;
     window.__syncEnviar = (est, aparelho) =>
-      ref.set({ estado: est, aparelho, atualizadoEm: est.atualizadoEm }).catch(() => {});
+      ref.set({ estado: est, aparelho, atualizadoEm: est.atualizadoEm });
     ref.on('value', snap => {
       const remoto = snap.val();
       if (!remoto || !remoto.estado) {
@@ -2299,8 +2360,10 @@ function desenharSync() {
         salvar(true); desenhar();
         avisar('Lista atualizada pelo outro celular.');
       }
-    }, () => {});
-  }).catch(() => { /* sem internet ou CDN fora: segue só no aparelho */ });
+    }, () => mostrarStatusSync('erro',
+      'Não consegui ligar a sincronia. A lista continua neste celular.'));
+  }).catch(() => mostrarStatusSync('erro',
+    'Sem internet pra sincronizar agora. A lista continua neste celular.'));
 })();
 
 function limparPesquisa(focar) {
